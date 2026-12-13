@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tài khoản &amp; Tra cứu bảo hành - Yêu Cầu Lông</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    Hotline: <strong>0901 234 567</strong> | Miễn phí giao hàng cho đơn từ 2.000.000đ
+  </div>
+
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="logo">🏸 Yêu <span>Cầu Lông</span></a>
+      <nav class="main-nav">
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link">Trang chủ</a></li>
+          <li><a href="san-pham.html" class="nav-link">Sản phẩm</a></li>
+          <li><a href="chi-tiet-san-pham.html" class="nav-link">Chi tiết SP</a></li>
+          <li><a href="gio-hang.html" class="nav-link">Giỏ hàng <span class="cart-count">2</span></a></li>
+          <li><a href="tai-khoan.html" class="nav-link active">Tài khoản &amp; Bảo hành</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Đăng nhập -->
+    <section id="dang-nhap" class="section-box">
+      <h2 class="section-title">1. Đăng nhập thành viên</h2>
+      <form action="#" method="post" class="styled-form">
+        <fieldset>
+          <legend>Thông tin đăng nhập</legend>
+          <div class="form-row">
+            <label for="login-email">Email:</label><br>
+            <input type="email" id="login-email" name="email" class="form-input" required placeholder="khach@demo.vn">
+          </div>
+          <div class="form-row">
+            <label for="login-pass">Mật khẩu:</label><br>
+            <input type="password" id="login-pass" name="password" class="form-input" required placeholder="Nhập mật khẩu">
+          </div>
+          <div class="form-row">
+            <input type="checkbox" id="remember" name="remember" value="1">
+            <label for="remember" style="font-weight: 400;">Ghi nhớ đăng nhập</label>
+          </div>
+          <button type="submit" class="btn btn-navy">Đăng nhập</button>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- 2. Đăng ký -->
+    <section id="dang-ky" class="section-box">
+      <h2 class="section-title">2. Đăng ký tài khoản mới</h2>
+      <form action="#" method="post" class="styled-form">
+        <fieldset>
+          <legend>Thông tin đăng ký</legend>
+          <div class="form-row">
+            <label for="reg-name">Họ và tên (*):</label><br>
+            <input type="text" id="reg-name" name="name" class="form-input" required placeholder="Nguyễn Văn A">
+          </div>
+          <div class="form-row">
+            <label for="reg-email">Email (*):</label><br>
+            <input type="email" id="reg-email" name="email" class="form-input" required placeholder="email@example.com">
+          </div>
+          <div class="form-row">
+            <label for="reg-phone">Số điện thoại (*):</label><br>
+            <input type="tel" id="reg-phone" name="phone" class="form-input" required placeholder="0912345678">
+          </div>
+          <div class="form-row">
+            <label for="reg-pass">Mật khẩu (*):</label><br>
+            <input type="password" id="reg-pass" name="password" class="form-input" required minlength="6" placeholder="Tối thiểu 6 ký tự">
+          </div>
+          <div class="form-row">
+            <label for="reg-confirm">Nhập lại mật khẩu (*):</label><br>
+            <input type="password" id="reg-confirm" name="confirm_password" class="form-input" required minlength="6" placeholder="Nhập lại mật khẩu">
+          </div>
+          <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- 3. Tra cứu đơn hàng & Bảo hành -->
+    <section id="bao-hanh" class="section-box">
+      <h2 class="section-title">3. Tra cứu đơn hàng &amp; Kiểm tra bảo hành điện tử</h2>
+
+      <form action="#" method="get" class="styled-form" style="margin-bottom: 16px;">
+        <fieldset>
+          <legend>Tra cứu đơn hàng</legend>
+          <div class="form-row">
+            <label for="ma-don">Nhập mã đơn hàng hoặc số điện thoại:</label><br>
+            <input type="text" id="ma-don" name="order_query" class="form-input" required placeholder="VD: 1 hoặc 0912345678">
+          </div>
+          <button type="submit" class="btn btn-navy">Tra cứu đơn</button>
+        </fieldset>
+      </form>
+
+      <form action="#" method="get" class="styled-form">
+        <fieldset>
+          <legend>Kiểm tra bảo hành theo số Seri</legend>
+          <div class="form-row">
+            <label for="so-seri">Nhập mã số Seri sản phẩm:</label><br>
+            <input type="text" id="so-seri" name="serial" class="form-input" required placeholder="VD: SP-2026-AX100ZZ-0001">
+          </div>
+          <button type="submit" class="btn btn-primary">Kiểm tra bảo hành</button>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Yêu Cầu Lông | <a href="index.html">Quay về trang chủ</a></p>
+    </div>
+  </footer>
+</body>
+</html>

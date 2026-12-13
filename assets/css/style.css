@@ -1,0 +1,481 @@
+/* ==========================================================================
+   TUẦN 2 - CHƯƠNG 2: NGÔN NGỮ ĐỊNH KIỂU CSS (MỤC 2.1 - 2.3)
+   Đồ án: Shop Cầu Lông (Form & bảng màu theo mẫu Shop-Cau-Long)
+   - 2.1 Kiến thức cơ bản về CSS (Box Model, Typography, Màu sắc, Viền, Bóng đổ)
+   - 2.2 Pseudo-class (:hover, :focus, :active, :nth-child) & Pseudo-element (::before, ::after, ::placeholder)
+   - 2.3 Biến trong CSS (:root)
+   (Lưu ý: Flexbox, Grid và Responsive sẽ được nâng cấp ở Tuần 3)
+   ========================================================================== */
+
+/* ---------- 2.3 Biến trong CSS ---------- */
+:root {
+  --primary-navy: #053464;
+  --nav-blue: #1d3557;
+  --accent-red: #e63946;
+  --accent-red-dark: #c1121f;
+  --link-blue: #007bff;
+  --link-blue-dark: #0056b3;
+  --bg-page: #f4f4f4;
+  --bg-card: #ffffff;
+  --bg-soft: #f9f9f9;
+  --text-main: #333333;
+  --text-muted: #666666;
+  --border-color: #dddddd;
+  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 25px;
+}
+
+/* ---------- 2.1 Reset & Kiểu cơ bản ---------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  line-height: 1.6;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+ul {
+  list-style: none;
+}
+
+img {
+  max-width: 100%;
+}
+
+.container {
+  width: 92%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* ---------- Header & Menu điều hướng (theo mẫu Shop-Cau-Long) ---------- */
+.topbar {
+  background-color: var(--primary-navy);
+  color: #e2e8f0;
+  font-size: 13px;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.site-header {
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: var(--shadow-soft);
+  padding: 14px 0;
+  margin-bottom: 24px;
+}
+
+.logo {
+  display: inline-block;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--primary-navy);
+  margin-right: 24px;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.logo span {
+  color: var(--accent-red);
+}
+
+/* 2.2 Pseudo-class :hover & :active trên logo */
+.logo:hover {
+  color: var(--accent-red);
+  transform: scale(1.03);
+}
+
+.logo:active {
+  transform: scale(0.98);
+}
+
+.main-nav {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.nav-list li {
+  display: inline-block;
+  margin-right: 18px;
+}
+
+.nav-link {
+  position: relative;
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nav-blue);
+  padding: 6px 2px;
+  transition: color 0.25s ease;
+}
+
+/* 2.2 Pseudo-element ::after tạo gạch chân trượt khi rê chuột giống Shop-Cau-Long */
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 2px;
+  background-color: var(--accent-red);
+  transition: width 0.25s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  color: var(--accent-red);
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+  width: 100%;
+}
+
+.cart-count {
+  display: inline-block;
+  background-color: #b3cfee;
+  color: #c44018;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 50%;
+  padding: 1px 7px;
+  margin-left: 4px;
+}
+
+/* Thanh tìm kiếm bo tròn (theo mẫu header.css) */
+.search-box {
+  margin-top: 12px;
+  max-width: 440px;
+  background-color: var(--bg-soft);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.search-box input[type="text"] {
+  width: 78%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 15px;
+  padding: 4px;
+  color: var(--text-main);
+}
+
+/* 2.2 Pseudo-element ::placeholder */
+.search-box input[type="text"]::placeholder {
+  color: #999999;
+  font-style: italic;
+}
+
+.search-box button {
+  background-color: var(--link-blue);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+
+.search-box button:hover {
+  background-color: var(--link-blue-dark);
+}
+
+/* ---------- Khối nội dung & Tiêu đề mục ---------- */
+.section-box {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 22px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-soft);
+}
+
+.section-title {
+  position: relative;
+  font-size: 20px;
+  color: var(--primary-navy);
+  padding-left: 14px;
+  margin-bottom: 16px;
+}
+
+/* 2.2 Pseudo-element ::before tạo thanh nhấn màu đỏ đầu tiêu đề */
+.section-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 5px;
+  height: 22px;
+  background-color: var(--accent-red);
+  border-radius: 3px;
+}
+
+/* Banner giới thiệu */
+.hero-banner {
+  background-color: var(--primary-navy);
+  color: #ffffff;
+  border-radius: var(--radius-md);
+  padding: 32px 28px;
+  margin-bottom: 24px;
+}
+
+.hero-banner h2 {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.hero-banner p {
+  color: #dce6f2;
+  margin-bottom: 18px;
+}
+
+/* ---------- Danh mục dạng thẻ inline-block ---------- */
+.category-list li {
+  display: inline-block;
+  margin: 0 10px 10px 0;
+}
+
+.category-pill {
+  display: inline-block;
+  padding: 8px 16px;
+  background-color: var(--bg-soft);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  color: var(--nav-blue);
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.25s ease;
+}
+
+.category-pill:hover {
+  background-color: var(--primary-navy);
+  color: #ffffff;
+  border-color: var(--primary-navy);
+}
+
+/* ---------- Thẻ sản phẩm (inline-block ở Tuần 2; sẽ nâng lên Grid ở Tuần 3) ---------- */
+.product-card {
+  display: inline-block;
+  vertical-align: top;
+  width: 31%;
+  margin: 0 1.8% 20px 0;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(5, 52, 100, 0.14);
+  border-color: var(--primary-navy);
+}
+
+.product-card img {
+  display: block;
+  width: 100%;
+  height: 200px;
+  object-fit: contain;
+  background-color: var(--bg-soft);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+.product-card h3 {
+  font-size: 16px;
+  color: var(--nav-blue);
+  margin-bottom: 8px;
+  min-height: 48px;
+}
+
+.price-now {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent-red);
+  margin-right: 8px;
+}
+
+.price-old {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.sku-text {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+/* ---------- Nút bấm ---------- */
+.btn {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.btn-primary {
+  background-color: var(--accent-red);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-red-dark);
+}
+
+.btn-navy {
+  background-color: var(--primary-navy);
+  color: #ffffff;
+}
+
+.btn-navy:hover {
+  background-color: var(--nav-blue);
+}
+
+.btn-outline {
+  background-color: #ffffff;
+  color: var(--primary-navy);
+  border-color: var(--primary-navy);
+}
+
+.btn-outline:hover {
+  background-color: var(--primary-navy);
+  color: #ffffff;
+}
+
+/* ---------- Bảng dữ liệu (Table) ---------- */
+.styled-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.styled-table th,
+.styled-table td {
+  border: 1px solid var(--border-color);
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.styled-table thead th {
+  background-color: var(--primary-navy);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* 2.2 Pseudo-class :nth-child(even) & :hover cho dòng bảng */
+.styled-table tbody tr:nth-child(even) {
+  background-color: var(--bg-soft);
+}
+
+.styled-table tbody tr:hover {
+  background-color: #eef5fc;
+}
+
+.styled-table tfoot td {
+  background-color: #f8fafc;
+  font-size: 15px;
+}
+
+/* ---------- Biểu mẫu (Form) ---------- */
+.styled-form fieldset {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  background-color: var(--bg-soft);
+}
+
+.styled-form legend {
+  font-weight: 700;
+  color: var(--primary-navy);
+  padding: 0 8px;
+}
+
+.form-row {
+  margin-bottom: 14px;
+}
+
+.form-row label {
+  display: inline-block;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--nav-blue);
+  margin-bottom: 5px;
+}
+
+.form-input {
+  width: 100%;
+  max-width: 480px;
+  padding: 9px 12px;
+  border: 1px solid #cccccc;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: inherit;
+  background-color: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* 2.2 Pseudo-class :focus cho ô nhập liệu */
+.form-input:focus {
+  outline: none;
+  border-color: var(--link-blue);
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.18);
+}
+
+.form-input::placeholder {
+  color: #999999;
+}
+
+.review-item {
+  border-left: 4px solid var(--primary-navy);
+  background-color: var(--bg-soft);
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  background-color: var(--primary-navy);
+  color: #dce6f2;
+  padding: 26px 0;
+  margin-top: 32px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.site-footer p {
+  margin-bottom: 6px;
+}
+
+.site-footer a {
+  color: #93c5fd;
+}
+
+.site-footer a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}

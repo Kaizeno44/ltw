@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Giỏ hàng &amp; Thanh toán - Yêu Cầu Lông</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    Hotline: <strong>0901 234 567</strong> | Miễn phí giao hàng cho đơn từ 2.000.000đ
+  </div>
+
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="logo">🏸 Yêu <span>Cầu Lông</span></a>
+      <nav class="main-nav">
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link">Trang chủ</a></li>
+          <li><a href="san-pham.html" class="nav-link">Sản phẩm</a></li>
+          <li><a href="chi-tiet-san-pham.html" class="nav-link">Chi tiết SP</a></li>
+          <li><a href="gio-hang.html" class="nav-link active">Giỏ hàng <span class="cart-count">2</span></a></li>
+          <li><a href="tai-khoan.html" class="nav-link">Tài khoản &amp; Bảo hành</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Bảng giỏ hàng -->
+    <section class="section-box">
+      <h2 class="section-title">1. Sản phẩm trong giỏ hàng</h2>
+      <table class="styled-table">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Sản phẩm</th>
+            <th>Mã SKU</th>
+            <th>Đơn giá</th>
+            <th>Số lượng</th>
+            <th>Thành tiền</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Vợt Cầu Lông Yonex Astrox 100ZZ Kurenai</td>
+            <td>YNX-AX100ZZ</td>
+            <td>4.690.000đ</td>
+            <td>1</td>
+            <td><span class="price-now">4.690.000đ</span></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Ống Cầu Lông Thành Công 77 (12 Quả)</td>
+            <td>PK-TC77</td>
+            <td>235.000đ</td>
+            <td>1</td>
+            <td><span class="price-now">235.000đ</span></td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="5" style="text-align: right;"><strong>Tạm tính:</strong></td>
+            <td><strong>4.925.000đ</strong></td>
+          </tr>
+          <tr>
+            <td colspan="5" style="text-align: right;"><strong>Phí vận chuyển:</strong></td>
+            <td>Miễn phí (đơn từ 2.000.000đ)</td>
+          </tr>
+          <tr>
+            <td colspan="5" style="text-align: right;"><strong>Tổng thanh toán:</strong></td>
+            <td><span class="price-now">4.925.000đ</span></td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <!-- Form đặt hàng & thanh toán -->
+    <section class="section-box">
+      <h2 class="section-title">2. Thông tin đặt hàng &amp; Thanh toán</h2>
+      <form action="#" method="post" class="styled-form">
+        <fieldset>
+          <legend>Thông tin người nhận</legend>
+
+          <div class="form-row">
+            <label for="ho-ten">Họ và tên người nhận (*):</label><br>
+            <input type="text" id="ho-ten" name="full_name" class="form-input" required placeholder="Nguyễn Minh Khang">
+          </div>
+
+          <div class="form-row">
+            <label for="sdt">Số điện thoại (*):</label><br>
+            <input type="tel" id="sdt" name="phone" class="form-input" required placeholder="0912345678">
+          </div>
+
+          <div class="form-row">
+            <label for="email">Email (*):</label><br>
+            <input type="email" id="email" name="email" class="form-input" required placeholder="khach@demo.vn">
+          </div>
+
+          <div class="form-row">
+            <label for="dia-chi">Địa chỉ giao hàng (*):</label><br>
+            <input type="text" id="dia-chi" name="address" class="form-input" required placeholder="02 Võ Oanh, Phường 25">
+          </div>
+
+          <div class="form-row">
+            <label for="quan">Quận / Huyện &amp; Tỉnh / Thành phố (*):</label><br>
+            <input type="text" id="quan" name="district" class="form-input" style="max-width: 235px;" required placeholder="Quận Bình Thạnh">
+            <input type="text" id="tinh" name="city" class="form-input" style="max-width: 235px;" required value="TP. Hồ Chí Minh">
+          </div>
+
+          <div class="form-row">
+            <label>Phương thức thanh toán:</label><br>
+            <input type="radio" id="pm-cod" name="payment_method" value="COD" checked>
+            <label for="pm-cod" style="font-weight: 400; margin-right: 16px;">Thanh toán khi nhận hàng (COD)</label>
+            <input type="radio" id="pm-bank" name="payment_method" value="Bank">
+            <label for="pm-bank" style="font-weight: 400;">Chuyển khoản ngân hàng</label>
+          </div>
+
+          <div class="form-row">
+            <label for="ghi-chu">Ghi chú đơn hàng:</label><br>
+            <textarea id="ghi-chu" name="note" rows="3" class="form-input" placeholder="Ví dụ: Đan sẵn cước 10.5kg màu trắng..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Xác nhận đặt hàng</button>
+          <button type="reset" class="btn btn-outline">Nhập lại</button>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Yêu Cầu Lông | <a href="index.html">Quay về trang chủ</a></p>
+    </div>
+  </footer>
+</body>
+</html>

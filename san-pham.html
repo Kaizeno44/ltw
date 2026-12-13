@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Danh sách sản phẩm - Yêu Cầu Lông</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    Hotline: <strong>0901 234 567</strong> | Miễn phí giao hàng cho đơn từ 2.000.000đ
+  </div>
+
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="logo">🏸 Yêu <span>Cầu Lông</span></a>
+      <nav class="main-nav">
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link">Trang chủ</a></li>
+          <li><a href="san-pham.html" class="nav-link active">Sản phẩm</a></li>
+          <li><a href="chi-tiet-san-pham.html" class="nav-link">Chi tiết SP</a></li>
+          <li><a href="gio-hang.html" class="nav-link">Giỏ hàng <span class="cart-count">2</span></a></li>
+          <li><a href="tai-khoan.html" class="nav-link">Tài khoản &amp; Bảo hành</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Form bộ lọc sản phẩm -->
+    <section class="section-box">
+      <h2 class="section-title">Bộ lọc sản phẩm</h2>
+      <form action="san-pham.html" method="get" class="styled-form">
+        <fieldset>
+          <legend>Lọc theo tiêu chí</legend>
+
+          <div class="form-row">
+            <label for="q">Từ khóa:</label><br>
+            <input type="text" id="q" name="q" class="form-input" placeholder="Tên sản phẩm hoặc mã SKU...">
+          </div>
+
+          <div class="form-row">
+            <label for="danh-muc">Danh mục:</label><br>
+            <select id="danh-muc" name="category" class="form-input">
+              <option value="">-- Tất cả danh mục --</option>
+              <option value="vot">Vợt cầu lông</option>
+              <option value="giay">Giày cầu lông</option>
+              <option value="ao">Áo cầu lông</option>
+              <option value="quan">Quần &amp; Váy cầu lông</option>
+              <option value="tui">Balo &amp; Túi vợt</option>
+              <option value="phukien">Phụ kiện cầu lông</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="thuong-hieu">Thương hiệu:</label><br>
+            <select id="thuong-hieu" name="brand" class="form-input">
+              <option value="">-- Tất cả thương hiệu --</option>
+              <option value="Yonex">Yonex</option>
+              <option value="Victor">Victor</option>
+              <option value="Lining">Lining</option>
+              <option value="Kumpoo">Kumpoo</option>
+              <option value="Kawasaki">Kawasaki</option>
+              <option value="Taro">Taro</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="gia-tu">Khoảng giá (VNĐ):</label><br>
+            <input type="number" id="gia-tu" name="min_price" class="form-input" style="max-width: 220px;" min="0" step="50000" placeholder="Giá từ (VD: 200000)">
+            <input type="number" id="gia-den" name="max_price" class="form-input" style="max-width: 220px;" min="0" step="50000" placeholder="Đến (VD: 5000000)">
+          </div>
+
+          <button type="submit" class="btn btn-navy">Áp dụng bộ lọc</button>
+          <button type="reset" class="btn btn-outline">Đặt lại</button>
+        </fieldset>
+      </form>
+    </section>
+
+    <!-- 1. Vợt cầu lông -->
+    <section id="vot-cau-long" class="section-box">
+      <h2 class="section-title">1. Vợt cầu lông</h2>
+      <table class="styled-table">
+        <thead>
+          <tr>
+            <th>Hình ảnh</th>
+            <th>Mã SKU</th>
+            <th>Tên sản phẩm</th>
+            <th>Thương hiệu</th>
+            <th>Giá bán</th>
+            <th>Tình trạng</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><img src="images/cat-vot.svg" alt="Yonex Astrox 100ZZ" width="72"></td>
+            <td>YNX-AX100ZZ</td>
+            <td>Vợt Cầu Lông Yonex Astrox 100ZZ Kurenai</td>
+            <td>Yonex</td>
+            <td><span class="price-now">4.690.000đ</span></td>
+            <td>Còn hàng (18)</td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+          <tr>
+            <td><img src="images/cat-vot.svg" alt="Victor Thruster Ryuga II Pro" width="72"></td>
+            <td>VIC-RYUGA2P</td>
+            <td>Vợt Cầu Lông Victor Thruster Ryuga II Pro</td>
+            <td>Victor</td>
+            <td><span class="price-now">3.890.000đ</span></td>
+            <td>Còn hàng (12)</td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+          <tr>
+            <td><img src="images/cat-vot.svg" alt="Lining Halbertec 8000" width="72"></td>
+            <td>LIN-HB8000</td>
+            <td>Vợt Cầu Lông Lining Halbertec 8000</td>
+            <td>Lining</td>
+            <td><span class="price-now">3.590.000đ</span></td>
+            <td>Còn hàng (20)</td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+          <tr>
+            <td><img src="images/cat-vot.svg" alt="Kumpoo K520 Pro" width="72"></td>
+            <td>KMP-K520P</td>
+            <td>Vợt Cầu Lông Kumpoo Power Control K520 Pro</td>
+            <td>Kumpoo</td>
+            <td><span class="price-now">590.000đ</span></td>
+            <td>Còn hàng (45)</td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 2. Giày cầu lông -->
+    <section id="giay-cau-long" class="section-box">
+      <h2 class="section-title">2. Giày cầu lông</h2>
+      <table class="styled-table">
+        <thead>
+          <tr>
+            <th>Hình ảnh</th>
+            <th>Mã SKU</th>
+            <th>Tên sản phẩm</th>
+            <th>Thương hiệu</th>
+            <th>Giá bán</th>
+            <th>Tình trạng</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><img src="images/cat-giay.svg" alt="Yonex 65Z3" width="72"></td>
+            <td>YNX-SHB65Z3</td>
+            <td>Giày Cầu Lông Yonex Power Cushion 65Z3 Wide</td>
+            <td>Yonex</td>
+            <td><span class="price-now">2.790.000đ</span></td>
+            <td>Còn hàng (22)</td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+          <tr>
+            <td><img src="images/cat-giay.svg" alt="Kawasaki K-065" width="72"></td>
+            <td>KWS-K065</td>
+            <td>Giày Cầu Lông Kawasaki K-065 Chính Hãng</td>
+            <td>Kawasaki</td>
+            <td><span class="price-now">880.000đ</span></td>
+            <td>Còn hàng (35)</td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 3. Áo & Quần -->
+    <section id="ao-quan" class="section-box">
+      <h2 class="section-title">3. Áo &amp; Quần cầu lông</h2>
+      <table class="styled-table">
+        <thead>
+          <tr>
+            <th>Hình ảnh</th>
+            <th>Mã SKU</th>
+            <th>Tên sản phẩm</th>
+            <th>Thương hiệu</th>
+            <th>Giá bán</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><img src="images/cat-ao.svg" alt="Áo Yonex RM2897" width="72"></td>
+            <td>YNX-RM2897</td>
+            <td>Áo Cầu Lông Yonex RM2897 Jet Black Chính Hãng</td>
+            <td>Yonex</td>
+            <td><span class="price-now">195.000đ</span></td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+          <tr>
+            <td><img src="images/cat-quan.svg" alt="Quần Yonex SM2570" width="72"></td>
+            <td>YNX-SM2570</td>
+            <td>Quần Cầu Lông Yonex SM2570 Nam Đen</td>
+            <td>Yonex</td>
+            <td><span class="price-now">269.000đ</span></td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4. Balo & Phụ kiện -->
+    <section id="balo-phukien" class="section-box">
+      <h2 class="section-title">4. Balo, Túi vợt &amp; Phụ kiện</h2>
+      <table class="styled-table">
+        <thead>
+          <tr>
+            <th>Hình ảnh</th>
+            <th>Mã SKU</th>
+            <th>Tên sản phẩm</th>
+            <th>Thương hiệu</th>
+            <th>Giá bán</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><img src="images/cat-tui.svg" alt="Balo Yonex" width="72"></td>
+            <td>YNX-BA92412</td>
+            <td>Balo Cầu Lông Yonex BA92412REX Pro Backpack</td>
+            <td>Yonex</td>
+            <td><span class="price-now">1.290.000đ</span></td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+          <tr>
+            <td><img src="images/cat-phukien.svg" alt="Ống cầu Thành Công" width="72"></td>
+            <td>PK-TC77</td>
+            <td>Ống Cầu Lông Thành Công 77 (12 Quả)</td>
+            <td>Thành Công</td>
+            <td><span class="price-now">235.000đ</span></td>
+            <td><a href="chi-tiet-san-pham.html" class="btn btn-outline">Xem chi tiết</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Yêu Cầu Lông | <a href="index.html">Quay về trang chủ</a></p>
+    </div>
+  </footer>
+</body>
+</html>

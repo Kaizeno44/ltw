@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" rx="24" fill="url(#bg)"/>
+  <circle cx="95" cy="95" r="48" fill="#bfdbfe" opacity="0.6"/>
+  <path d="M72 246 C72 216 95 170 128 158 L158 178 C184 194 218 196 254 194 C298 192 332 214 336 248 L336 266 C336 276 326 282 314 282 L88 282 C78 282 72 274 72 264 Z" fill="#1e3a8a"/>
+  <path d="M72 256 L336 256 L336 270 C336 278 326 284 314 284 L88 284 C78 284 72 276 72 268 Z" fill="#ffffff"/>
+  <path d="M76 274 L332 274 L332 284 C332 288 324 292 314 292 L90 292 C80 292 76 286 76 280 Z" fill="#f59e0b"/>
+  <path d="M126 196 L186 226 L278 214" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
+  <line x1="176" y1="184" x2="196" y2="176" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <line x1="196" y1="192" x2="216" y2="184" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <line x1="216" y1="198" x2="236" y2="190" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <text x="200" y="368" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#1e3a8a">GIÀY CẦU LÔNG PRO</text>
+</svg>
