@@ -1,0 +1,171 @@
+<?php
+require_once __DIR__ . '/connect.php';
+
+$id = (int)($_GET['id'] ?? 0);
+$stmt = $pdo->prepare('SELECT * FROM products WHERE id = :id LIMIT 1');
+$stmt->execute([':id' => $id]);
+$product = $stmt->fetch();
+
+if (!$product) {
+    header('Location: san-pham.php');
+    exit;
+}
+
+// Xử lý gửi đánh giá vào bảng reviews (MySQL)
+$reviewMsg = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add_review') {
+    $userName = trim((string)($_POST['user_name'] ?? ''));
+    $rating   = max(1, min(5, (int)($_POST['rating'] ?? 5)));
+    $content  = trim((string)($_POST['content'] ?? ''));
+
+    if ($userName !== '' && mb_strlen($content) >= 3) {
+        $ins = $pdo->prepare('INSERT INTO reviews (product_id, user_name, rating, content) VALUES (:pid, :name, :rating, :content)');
+        $ins->execute([
+            ':pid'     => $id,
+            ':name'    => $userName,
+            ':rating'  => $rating,
+            ':content' => $content,
+        ]);
+        $reviewMsg = 'Cảm ơn bạn đã gửi đánh giá sản phẩm!';
+    }
+}
+
+$rvStmt = $pdo->prepare('SELECT * FROM reviews WHERE product_id = :pid ORDER BY created_at DESC');
+$rvStmt->execute([':pid' => $id]);
+$reviews = $rvStmt->fetchAll();
+
+$relStmt = $pdo->prepare('SELECT * FROM products WHERE category = :cat AND id <> :id ORDER BY RAND() LIMIT 4');
+$relStmt->execute([':cat' => $product['category'], ':id' => $id]);
+$related = $relStmt->fetchAll();
+
+$activePage = 'products';
+$pageTitle  = $product['name'] . ' - Shop Cầu Lông';
+
+require __DIR__ . '/includes/header.php';
+?>
+
+<main class="page-main">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="index.php">Trang chủ</a> /
+      <a href="san-pham.php?category=<?= urlencode($product['category']) ?>"><?= e($product['category']) ?></a> /
+      <strong><?= e($product['name']) ?></strong>
+    </div>
+
+    <section class="card-box detail-grid">
+      <div class="detail-image-box">
+        <img src="<?= e($product['image']) ?>" alt="<?= e($product['name']) ?>">
+      </div>
+
+      <div>
+        <h1 style="font-size: 24px; color: var(--nav-blue); margin-bottom: 8px;"><?= e($product['name']) ?></h1>
+        <p style="font-size: 14px; color: var(--text-muted);">
+          Mã SKU: <strong><?= e($product['sku']) ?></strong> &nbsp;|&nbsp;
+          Thương hiệu: <strong><?= e($product['brand']) ?></strong> &nbsp;|&nbsp;
+          Bảo hành: <strong><?= e($product['warranty'] ?: '12 tháng') ?></strong> &nbsp;|&nbsp;
+          Kho: <strong style="color: var(--accent-green-dark);"><?= (int)$product['stock'] > 0 ? 'Còn ' . (int)$product['stock'] : 'Hết hàng' ?></strong>
+        </p>
+
+        <div class="detail-price">
+          <?= vnd($product['price']) ?>
+          <?php if ((float)$product['old_price'] > (float)$product['price']): ?>
+            <del><?= vnd($product['old_price']) ?></del>
+          <?php endif; ?>
+        </div>
+
+        <?php if (!empty($product['promotion']) && $product['promotion'] !== 'Không có ưu đãi'): ?>
+          <div class="promo-note">
+            <i class="ri-gift-line"></i> <strong>Ưu đãi:</strong> <?= e($product['promotion']) ?>
+          </div>
+        <?php endif; ?>
+
+        <p style="font-size: 14.5px; color: #334155; margin-bottom: 18px;">
+          <?= nl2br(e($product['description'])) ?>
+        </p>
+
+        <form action="gio-hang.php" method="post" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
+          <label for="qty" style="font-weight: 600;">Số lượng:</label>
+          <input type="number" id="qty" name="quantity" value="1" min="1" max="<?= max(1, (int)$product['stock']) ?>" class="form-control" style="width: 84px;">
+          <button type="submit" class="btn btn-red"><i class="ri-shopping-cart-2-line"></i> Thêm vào giỏ hàng</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Thông số kỹ thuật -->
+    <section class="card-box">
+      <h2 style="font-size: 20px; color: var(--nav-blue); margin-bottom: 14px;">Thông số kỹ thuật</h2>
+      <p style="font-size: 14.5px; color: #334155;"><?= nl2br(e($product['specs'])) ?></p>
+    </section>
+
+    <!-- Đánh giá -->
+    <section class="card-box">
+      <h2 style="font-size: 20px; color: var(--nav-blue); margin-bottom: 14px;">Đánh giá từ khách hàng (<?= count($reviews) ?>)</h2>
+
+      <?php if ($reviewMsg !== ''): ?>
+        <div style="padding: 10px 14px; background: #dcfce7; color: #166534; border-radius: 8px; margin-bottom: 14px;">
+          <?= e($reviewMsg) ?>
+        </div>
+      <?php endif; ?>
+
+      <form action="chi-tiet-san-pham.php?id=<?= (int)$product['id'] ?>" method="post" style="margin-bottom: 22px;">
+        <input type="hidden" name="action" value="add_review">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="rv-name">Họ và tên</label>
+            <input type="text" id="rv-name" name="user_name" class="form-control" required value="<?= e($_SESSION['user']['name'] ?? '') ?>" placeholder="Nhập họ tên của bạn">
+          </div>
+          <div class="form-group">
+            <label for="rv-star">Đánh giá sao</label>
+            <select id="rv-star" name="rating" class="form-control">
+              <option value="5">★★★★★ (5 sao)</option>
+              <option value="4">★★★★☆ (4 sao)</option>
+              <option value="3">★★★☆☆ (3 sao)</option>
+              <option value="2">★★☆☆☆ (2 sao)</option>
+              <option value="1">★☆☆☆☆ (1 sao)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="rv-content">Nội dung đánh giá</label>
+          <textarea id="rv-content" name="content" rows="3" class="form-control" required placeholder="Chia sẻ cảm nhận về sản phẩm..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-red">Gửi đánh giá</button>
+      </form>
+
+      <?php foreach ($reviews as $rv): ?>
+        <div style="padding: 12px 0; border-top: 1px solid var(--border-light);">
+          <strong><?= e($rv['user_name']) ?></strong>
+          <span style="color: #f59e0b; margin-left: 8px;"><?= str_repeat('★', (int)$rv['rating']) ?></span>
+          <p style="margin: 6px 0;"><?= nl2br(e($rv['content'])) ?></p>
+          <small style="color: var(--text-muted);"><?= e($rv['created_at']) ?></small>
+        </div>
+      <?php endforeach; ?>
+    </section>
+
+    <!-- Sản phẩm tương tự -->
+    <?php if (!empty($related)): ?>
+      <section>
+        <div class="section-heading">
+          <h2>Sản phẩm <span>tương tự</span></h2>
+        </div>
+        <div class="product-grid">
+          <?php foreach ($related as $rp): ?>
+            <article class="product-card">
+              <a href="chi-tiet-san-pham.php?id=<?= (int)$rp['id'] ?>">
+                <div class="product-thumb">
+                  <img src="<?= e($rp['image']) ?>" alt="<?= e($rp['name']) ?>" loading="lazy">
+                </div>
+                <h3 class="product-name"><?= e($rp['name']) ?></h3>
+                <div class="product-price"><?= vnd($rp['price']) ?></div>
+              </a>
+            </article>
+          <?php endforeach; ?>
+        </div>
+      </section>
+    <?php endif; ?>
+  </div>
+</main>
+
+<?php require __DIR__ . '/includes/footer.php'; ?>
