@@ -87,7 +87,11 @@ require __DIR__ . '/includes/header.php';
           <input type="hidden" name="action" value="add">
           <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
           <label for="qty" style="font-weight: 600;">Số lượng:</label>
-          <input type="number" id="qty" name="quantity" value="1" min="1" max="<?= max(1, (int)$product['stock']) ?>" class="form-control" style="width: 84px;">
+          <div class="qty-control">
+            <button type="button" class="qty-btn js-qty-minus">−</button>
+            <input type="number" id="qty" name="quantity" value="1" min="1" max="<?= max(1, (int)$product['stock']) ?>">
+            <button type="button" class="qty-btn js-qty-plus">+</button>
+          </div>
           <button type="submit" class="btn btn-red"><i class="ri-shopping-cart-2-line"></i> Thêm vào giỏ hàng</button>
         </form>
       </div>

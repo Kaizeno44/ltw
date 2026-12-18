@@ -5,10 +5,14 @@ $message   = '';
 $error     = '';
 $orderDone = null;
 
-// Cấu hình tài khoản nhận thanh toán Ví MoMo
+// Cấu hình thanh toán tự động SePay (đọc an toàn từ file .env)
+$sepayConfig = require __DIR__ . '/sepay_config.php';
+$hasSepayAccount = trim((string)($sepayConfig['account_no'] ?? '')) !== '';
+
+// Dự phòng Ví MoMo (đọc từ .env nếu chưa điền SEPAY_ACCOUNT_NO)
 $momoConfig = [
-    'phone'        => '0925931331',
-    'account_name' => 'SHOP CAU LONG SPORTS',
+    'phone'        => env('MOMO_PHONE', ''),
+    'account_name' => env('MOMO_ACCOUNT_NAME', 'SHOP CAU LONG SPORTS'),
 ];
 
 // Xử lý thao tác giỏ hàng & đặt hàng
@@ -70,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $itemsToSave[] = ['product' => $p, 'qty' => (int)$qty];
                 }
 
-                $shipping   = $subtotal >= 2000000 ? 0 : 30000;
+                $shipping   = ($subtotal <= 2000 || $subtotal >= 2000000) ? 0 : 30000;
                 $finalTotal = $subtotal + $shipping;
                 $userId     = $_SESSION['user']['id'] ?? null;
 
@@ -177,7 +181,7 @@ if (!empty($_SESSION['cart'])) {
         $cartItems[] = ['product' => $p, 'qty' => $qty, 'line' => $line];
     }
 }
-$shipping   = ($subtotal === 0 || $subtotal >= 2000000) ? 0 : 30000;
+$shipping   = ($subtotal === 0 || $subtotal <= 2000 || $subtotal >= 2000000) ? 0 : 30000;
 $finalTotal = $subtotal + $shipping;
 
 $pageTitle = 'Giỏ hàng & Thanh toán - Shop Cầu Lông';
@@ -201,44 +205,102 @@ require __DIR__ . '/includes/header.php';
       <section class="card-box" style="border: 2px solid var(--accent-green);">
         <h2 style="color: var(--accent-green-dark); margin-bottom: 10px;">✅ Đặt hàng thành công! Mã đơn: #<?= (int)$orderDone['id'] ?></h2>
         <p style="margin-bottom: 14px;">
-          Phương thức: <strong><?= $orderDone['payment_method'] === 'Bank' ? 'Chuyển khoản Ví MoMo' : 'Thanh toán khi nhận hàng (COD)' ?></strong>
+          Phương thức: <strong><?= $orderDone['payment_method'] === 'Bank' ? ($hasSepayAccount ? 'Chuyển khoản QR tự động (SePay)' : 'Chuyển khoản Ví MoMo') : 'Thanh toán khi nhận hàng (COD)' ?></strong>
           &nbsp;|&nbsp; Tổng thanh toán: <strong style="color: var(--accent-red); font-size: 18px;"><?= vnd($orderDone['total']) ?></strong>
         </p>
 
         <?php if ($orderDone['payment_method'] === 'Bank'):
-          $transferContent = 'SHOPCAULONG DH' . (int)$orderDone['id'];
+          $transferContent = ($hasSepayAccount ? 'SEVQR ' : '') . 'SHOPCAULONGDH' . (int)$orderDone['id'];
           $amountInt       = (int)round($orderDone['total']);
-          $qrUrl           = 'assets/images/momo-qr.jpg';
+          if ($hasSepayAccount) {
+              $qrUrl = sprintf(
+                  'https://qr.sepay.vn/img?acc=%s&bank=%s&amount=%d&des=%s',
+                  rawurlencode($sepayConfig['account_no']),
+                  rawurlencode($sepayConfig['bank_code']),
+                  $amountInt,
+                  rawurlencode($transferContent)
+              );
+          } else {
+              $qrUrl = 'assets/images/momo-qr.jpg';
+          }
         ?>
-          <div style="display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: center; background: #fdf2f8; border: 1.5px solid #f472b6; border-radius: 12px; padding: 20px; margin-bottom: 20px;">
-            <div style="background: #fff; padding: 12px; border-radius: 10px; text-align: center; box-shadow: var(--shadow-card); border: 2px solid #a50064;">
-              <div style="font-weight: 800; color: #a50064; font-size: 14px; margin-bottom: 8px;">VÍ ĐIỆN TỬ MOMO</div>
-              <img src="<?= e($qrUrl) ?>" alt="Mã QR MoMo thanh toán đơn #<?= (int)$orderDone['id'] ?>" style="width: 100%; border-radius: 6px;">
+          <div id="payment-qr-box" class="momo-qr-box" style="<?= $hasSepayAccount ? 'background:#eff6ff;border-color:#60a5fa;' : '' ?>">
+            <div style="background: #fff; padding: 12px; border-radius: 10px; text-align: center; box-shadow: var(--shadow-card); border: 2px solid <?= $hasSepayAccount ? '#1d4ed8' : '#a50064' ?>;">
+              <div style="font-weight: 800; color: <?= $hasSepayAccount ? '#1d4ed8' : '#a50064' ?>; font-size: 14px; margin-bottom: 8px;">
+                <?= $hasSepayAccount ? 'VIETQR SEPAY TỰ ĐỘNG' : 'VÍ ĐIỆN TỬ MOMO' ?>
+              </div>
+              <img src="<?= e($qrUrl) ?>" alt="Mã QR thanh toán đơn #<?= (int)$orderDone['id'] ?>" style="width: 100%; border-radius: 6px;">
             </div>
             <div>
-              <h3 style="color: #a50064; margin-bottom: 10px;"><i class="ri-qr-scan-2-line"></i> Mở app MoMo quét mã để thanh toán</h3>
-              <p style="margin-bottom: 8px;"><strong>Ví nhận tiền:</strong> Ví MoMo</p>
-              <p style="margin-bottom: 8px;">
-                <strong>Số điện thoại MoMo:</strong>
-                <code style="font-size: 16px; font-weight: 800; color: #a50064;"><?= e($momoConfig['phone']) ?></code>
-                <button type="button" class="btn btn-outline" style="padding: 3px 10px; font-size: 12px; margin-left: 6px;" onclick="navigator.clipboard.writeText('<?= e($momoConfig['phone']) ?>'); this.textContent='Đã copy';">Copy</button>
-              </p>
-              <p style="margin-bottom: 8px;"><strong>Chủ tài khoản:</strong> <?= e($momoConfig['account_name']) ?></p>
+              <h3 style="color: <?= $hasSepayAccount ? '#1d4ed8' : '#a50064' ?>; margin-bottom: 10px;">
+                <i class="ri-qr-scan-2-line"></i> Quét mã QR bằng App Ngân hàng hoặc MoMo
+              </h3>
+              <?php if ($hasSepayAccount): ?>
+                <p style="margin-bottom: 8px;"><strong>Ngân hàng:</strong> <?= e($sepayConfig['bank_name']) ?></p>
+                <p style="margin-bottom: 8px;">
+                  <strong>Số tài khoản:</strong>
+                  <code style="font-size: 16px; font-weight: 800; color: #1d4ed8;"><?= e($sepayConfig['account_no']) ?></code>
+                  <button type="button" class="btn btn-outline" style="padding: 3px 10px; font-size: 12px; margin-left: 6px;" onclick="navigator.clipboard.writeText('<?= e($sepayConfig['account_no']) ?>'); this.textContent='Đã copy';">Copy</button>
+                </p>
+                <p style="margin-bottom: 8px;"><strong>Chủ tài khoản:</strong> <?= e($sepayConfig['account_name']) ?></p>
+              <?php else: ?>
+                <p style="margin-bottom: 8px;"><strong>Ví nhận tiền:</strong> Ví MoMo</p>
+                <p style="margin-bottom: 8px;">
+                  <strong>Số điện thoại MoMo:</strong>
+                  <code style="font-size: 16px; font-weight: 800; color: #a50064;"><?= e($momoConfig['phone']) ?></code>
+                  <button type="button" class="btn btn-outline" style="padding: 3px 10px; font-size: 12px; margin-left: 6px;" onclick="navigator.clipboard.writeText('<?= e($momoConfig['phone']) ?>'); this.textContent='Đã copy';">Copy</button>
+                </p>
+              <?php endif; ?>
               <p style="margin-bottom: 8px;">
                 <strong>Số tiền cần chuyển:</strong>
                 <strong style="color: var(--accent-red); font-size: 16px;"><?= vnd($orderDone['total']) ?></strong>
                 <button type="button" class="btn btn-outline" style="padding: 3px 10px; font-size: 12px; margin-left: 6px;" onclick="navigator.clipboard.writeText('<?= $amountInt ?>'); this.textContent='Đã copy';">Copy</button>
               </p>
               <p style="margin-bottom: 12px;">
-                <strong>Lời nhắn chuyển tiền:</strong>
-                <code style="background: #fce7f3; color: #9d174d; padding: 3px 8px; border-radius: 4px; font-weight: 700;"><?= e($transferContent) ?></code>
+                <strong>Nội dung chuyển khoản (bắt buộc đúng):</strong>
+                <code style="background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 4px; font-weight: 700;"><?= e($transferContent) ?></code>
                 <button type="button" class="btn btn-outline" style="padding: 3px 10px; font-size: 12px; margin-left: 6px;" onclick="navigator.clipboard.writeText('<?= e($transferContent) ?>'); this.textContent='Đã copy';">Copy</button>
               </p>
-              <p style="font-size: 13px; color: var(--text-muted);">
-                * Quét mã QR bằng app MoMo (hoặc app ngân hàng), nhập đúng số tiền và lời nhắn ở trên. Sau khi nhận tiền, quản trị viên sẽ cập nhật trạng thái sang <strong>Đã thanh toán</strong>.
+
+              <div id="payment-live-status" style="padding: 10px 14px; background: #fef9c3; color: #854d0e; border-radius: 8px; font-size: 13.5px; font-weight: 600; margin-bottom: 12px;">
+                ⏳ Đang chờ thanh toán... Hệ thống tự động kiểm tra mỗi 3 giây.
+              </div>
+
+              <div style="margin-bottom: 8px;">
+                <button type="button" class="btn js-confirm-momo" data-order-id="<?= (int)$orderDone['id'] ?>" style="background: <?= $hasSepayAccount ? '#1d4ed8' : '#a50064' ?>; color: #fff;">
+                  <i class="ri-check-double-line"></i> Tôi đã chuyển khoản
+                </button>
+              </div>
+              <p id="momo-confirm-note" style="font-size: 13px; color: var(--text-muted);">
+                * Khi tiền vào tài khoản, SePay sẽ tự động xác nhận và chuyển đơn sang <strong>Đã thanh toán</strong> sau vài giây.
               </p>
             </div>
           </div>
+          <script>
+            (function () {
+              const orderId = <?= (int)$orderDone['id'] ?>;
+              const statusBox = document.getElementById('payment-live-status');
+              const qrBox = document.getElementById('payment-qr-box');
+              const timer = setInterval(async () => {
+                try {
+                  const res = await fetch('api.php?action=check_payment&order_id=' + orderId);
+                  const data = await res.json();
+                  if (data.ok && data.paid) {
+                    clearInterval(timer);
+                    if (statusBox) {
+                      statusBox.style.background = '#dcfce7';
+                      statusBox.style.color = '#166534';
+                      statusBox.innerHTML = '🎉 THANH TOÁN THÀNH CÔNG! Hệ thống SePay đã tự động xác nhận đơn hàng #' + orderId + '.';
+                    }
+                    if (qrBox) {
+                      qrBox.style.background = '#ecfdf5';
+                      qrBox.style.borderColor = '#22c55e';
+                    }
+                  }
+                } catch (e) {}
+              }, 3000);
+            })();
+          </script>
         <?php endif; ?>
 
         <p style="margin-bottom: 10px;"><strong>Mã Seri bảo hành điện tử của bạn:</strong></p>
@@ -294,13 +356,17 @@ require __DIR__ . '/includes/header.php';
                   <form action="gio-hang.php" method="post" style="display: flex; gap: 6px; align-items: center;">
                     <input type="hidden" name="action" value="update">
                     <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
-                    <input type="number" name="quantity" value="<?= (int)$ci['qty'] ?>" min="1" class="form-control" style="width: 72px; padding: 6px;">
+                    <div class="qty-control">
+                      <button type="button" class="qty-btn js-qty-minus">−</button>
+                      <input type="number" name="quantity" value="<?= (int)$ci['qty'] ?>" min="1">
+                      <button type="button" class="qty-btn js-qty-plus">+</button>
+                    </div>
                     <button type="submit" class="btn btn-outline" style="padding: 6px 10px;">Lưu</button>
                   </form>
                 </td>
                 <td style="font-weight: 700; color: var(--accent-red);"><?= vnd($ci['line']) ?></td>
                 <td>
-                  <form action="gio-hang.php" method="post">
+                  <form id="checkout-form" action="gio-hang.php" method="post" novalidate>
                     <input type="hidden" name="action" value="remove">
                     <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
                     <button type="submit" class="btn btn-outline" style="padding: 6px 10px; color: var(--accent-red);">Xóa</button>
@@ -320,7 +386,7 @@ require __DIR__ . '/includes/header.php';
       <section class="card-box">
         <h2 style="font-size: 22px; color: var(--nav-blue); margin-bottom: 16px;">2. Thông tin giao hàng &amp; Thanh toán</h2>
         <?php $u = $_SESSION['user'] ?? []; ?>
-        <form action="gio-hang.php" method="post">
+        <form id="checkout-form" action="gio-hang.php" method="post" novalidate>
           <input type="hidden" name="action" value="checkout">
           <div class="form-grid">
             <div class="form-group">
@@ -356,13 +422,15 @@ require __DIR__ . '/includes/header.php';
                 <input type="radio" name="payment_method" value="COD" checked onchange="document.getElementById('bank-preview').style.display='none'"> Thanh toán khi nhận hàng (COD)
               </label>
               <label style="font-weight: 500; display: inline-flex; align-items: center; gap: 6px;">
-                <input type="radio" name="payment_method" value="Bank" onchange="document.getElementById('bank-preview').style.display='block'"> Chuyển khoản Ví MoMo
+                <input type="radio" name="payment_method" value="Bank" onchange="document.getElementById('bank-preview').style.display='block'"> Chuyển khoản QR tự động (SePay / Ngân hàng / MoMo)
               </label>
             </div>
-            <div id="bank-preview" style="display: none; margin-top: 12px; padding: 14px 16px; background: #fdf2f8; border: 1px dashed #ec4899; border-radius: 8px; font-size: 14px;">
-              <strong style="color: #a50064;"><i class="ri-wallet-3-line"></i> Thông tin chuyển khoản Ví MoMo:</strong><br>
-              Số điện thoại MoMo: <code style="font-weight: 700; color: #a50064;"><?= e($momoConfig['phone']) ?></code> — Chủ ví: <strong><?= e($momoConfig['account_name']) ?></strong><br>
-              <span style="color: var(--text-muted);">Mã QR MoMo cùng số tiền <strong><?= vnd($finalTotal) ?></strong> và nội dung chuyển khoản sẽ hiển thị ngay sau khi bạn bấm <strong>Xác nhận đặt hàng</strong>.</span>
+            <div id="bank-preview" style="display: none; margin-top: 12px; padding: 14px 16px; background: #eff6ff; border: 1px dashed #60a5fa; border-radius: 8px; font-size: 14px;">
+              <strong style="color: #1d4ed8;"><i class="ri-qr-scan-2-line"></i> Thanh toán chuyển khoản QR tự động qua SePay:</strong><br>
+              <?php if ($hasSepayAccount): ?>
+                Ngân hàng: <strong><?= e($sepayConfig['bank_name']) ?></strong> — STK: <code style="font-weight: 700; color: #1d4ed8;"><?= e($sepayConfig['account_no']) ?></code><br>
+              <?php endif; ?>
+              <span style="color: var(--text-muted);">Mã QR tự động điền sẵn số tiền <strong><?= vnd($finalTotal) ?></strong> và nội dung chuyển khoản sẽ hiện ngay sau khi bấm <strong>Xác nhận đặt hàng</strong>.</span>
             </div>
           </div>
 

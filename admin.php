@@ -160,7 +160,12 @@ require __DIR__ . '/includes/header.php';
               <?php foreach ($orders as $o): ?>
                 <tr>
                   <td>#<?= (int)$o['id'] ?></td>
-                  <td><?= e($o['full_name']) ?> (<?= e($o['phone']) ?>)</td>
+                  <td>
+                    <?= e($o['full_name']) ?> (<?= e($o['phone']) ?>)
+                    <?php if (!empty($o['note'])): ?>
+                      <div style="font-size: 12px; color: #a50064; margin-top: 3px;"><?= e($o['note']) ?></div>
+                    <?php endif; ?>
+                  </td>
                   <td style="font-weight: 700; color: var(--accent-red);"><?= vnd($o['final_total']) ?></td>
                   <td>
                     <form action="admin.php" method="post" style="display: flex; gap: 6px; flex-wrap: wrap;">

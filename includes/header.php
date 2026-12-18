@@ -13,11 +13,15 @@ $user       = $_SESSION['user'] ?? null;
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-  <header class="header">
+  <header class="header" id="site-header">
     <a href="index.php" class="logo">
       <i class="ri-ping-pong-line logo-icon"></i>
       <span>Shop Cầu Lông</span>
     </a>
+
+    <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Mở menu">
+      <i class="ri-menu-line"></i>
+    </button>
 
     <nav class="nav-left">
       <ul class="nav-left-list">

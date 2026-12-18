@@ -935,7 +935,159 @@ img {
   margin: 0 auto;
 }
 
-/* ---------- RESPONSIVE ---------- */
+/* Nút menu Hamburger cho Responsive Mobile (Tuần 3) */
+.mobile-menu-btn {
+  display: none;
+  background: var(--bg-search);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 22px;
+  color: var(--nav-blue);
+  cursor: pointer;
+}
+
+.qty-control {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.qty-btn {
+  width: 34px;
+  height: 36px;
+  border: none;
+  background: #f1f5f9;
+  color: var(--nav-blue);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.qty-btn:hover {
+  background: #e2e8f0;
+}
+
+.qty-control input {
+  width: 52px;
+  height: 36px;
+  border: none;
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+  outline: none;
+}
+
+.field-error {
+  color: var(--accent-red);
+  font-size: 12.5px;
+  margin-top: 4px;
+  display: block;
+}
+
+.form-control.is-invalid {
+  border-color: var(--accent-red);
+  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.14);
+}
+
+.momo-qr-box {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  align-items: center;
+  background: #fdf2f8;
+  border: 1.5px solid #f472b6;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.back-to-top {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--nav-blue), var(--accent-red));
+  color: #ffffff;
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: var(--shadow-hover);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: all 0.25s ease;
+  z-index: 950;
+}
+
+.back-to-top.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* Thanh phân trang sản phẩm */
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+.page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background-color: var(--bg-white);
+  border: 1px solid var(--border-light);
+  color: var(--nav-blue);
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.page-link:hover:not(.disabled):not(.active) {
+  border-color: var(--accent-red);
+  color: var(--accent-red);
+  background-color: #fff7ed;
+}
+
+.page-link.active {
+  background: linear-gradient(90deg, #ef4444, #f97316);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.28);
+}
+
+.page-link.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.page-dots {
+  color: var(--text-muted);
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+/* ---------- RESPONSIVE (Tuần 3 - Elearning 1) ---------- */
 @media (max-width: 1024px) {
   .header {
     flex-wrap: wrap;
@@ -951,9 +1103,42 @@ img {
   }
 }
 
+@media (max-width: 768px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .header .nav-left,
+  .header .nav-right {
+    display: none;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-light);
+  }
+  .header.menu-open .nav-left,
+  .header.menu-open .nav-right {
+    display: block;
+  }
+  .header .search-box {
+    order: 3;
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+  .momo-qr-box {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 680px) {
+  .hero-banner {
+    min-height: 400px;
+  }
   .hero-content h1 {
-    font-size: 30px;
+    font-size: 28px;
+  }
+  .hero-content p {
+    font-size: 16px;
   }
   .product-grid,
   .category-grid,

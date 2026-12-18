@@ -63,6 +63,9 @@
     </span>
   </div>
 </footer>
+<button type="button" id="back-to-top" class="back-to-top" aria-label="Lên đầu trang" title="Lên đầu trang">
+  <i class="ri-arrow-up-line"></i>
+</button>
 <script src="assets/js/main.js"></script>
 </body>
 

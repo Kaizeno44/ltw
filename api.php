@@ -95,5 +95,67 @@ if ($action === 'cancel_order' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
+// 4. Khách báo đã chuyển khoản MoMo (POST api.php?action=confirm_momo)
+if ($action === 'confirm_momo' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $orderId = (int)($_POST['order_id'] ?? 0);
+    if ($orderId <= 0) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'message' => 'Mã đơn hàng không hợp lệ.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $stmt = $pdo->prepare('SELECT id, note, status FROM orders WHERE id = :id LIMIT 1');
+    $stmt->execute([':id' => $orderId]);
+    $order = $stmt->fetch();
+
+    if (!$order) {
+        http_response_code(404);
+        echo json_encode(['ok' => false, 'message' => 'Không tìm thấy đơn hàng.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $stamp = '[Khách đã báo chuyển khoản MoMo lúc ' . date('H:i d/m/Y') . ']';
+    $newNote = trim((string)$order['note']);
+    if (!str_contains($newNote, 'đã báo chuyển khoản MoMo')) {
+        $newNote = $newNote === '' ? $stamp : ($newNote . ' | ' . $stamp);
+    }
+
+    $newStatus = $order['status'] === 'Chờ xử lý' ? 'Đang xử lý' : $order['status'];
+    $upd = $pdo->prepare('UPDATE orders SET status = :st, note = :nt WHERE id = :id');
+    $upd->execute([':st' => $newStatus, ':nt' => $newNote, ':id' => $orderId]);
+
+    echo json_encode([
+        'ok'      => true,
+        'message' => 'Đã ghi nhận thông báo chuyển khoản MoMo cho đơn #' . $orderId . '! Shop sẽ đối soát và xác nhận Đã thanh toán ngay.',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// 5. Kiểm tra trạng thái thanh toán tự động mỗi 3 giây (GET api.php?action=check_payment&order_id=...)
+if ($action === 'check_payment') {
+    $orderId = (int)($_GET['order_id'] ?? 0);
+    if ($orderId <= 0) {
+        echo json_encode(['ok' => false, 'paid' => false], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $stmt = $pdo->prepare('SELECT status, payment_status FROM orders WHERE id = :id LIMIT 1');
+    $stmt->execute([':id' => $orderId]);
+    $order = $stmt->fetch();
+
+    if (!$order) {
+        echo json_encode(['ok' => false, 'paid' => false], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    echo json_encode([
+        'ok'             => true,
+        'paid'           => $order['payment_status'] === 'Đã thanh toán',
+        'status'         => $order['status'],
+        'payment_status' => $order['payment_status'],
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 http_response_code(400);
 echo json_encode(['ok' => false, 'message' => 'Action không hợp lệ.'], JSON_UNESCAPED_UNICODE);

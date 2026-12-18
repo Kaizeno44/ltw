@@ -1,0 +1,6 @@
+# Tuyệt đối không đẩy file chứa mật khẩu, STK ngân hàng, API Key hay QR cá nhân lên GitHub
+.env
+*.log
+assets/images/momo-qr.jpg
+.DS_Store
+Thumbs.db

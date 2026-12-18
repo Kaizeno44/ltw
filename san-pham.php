@@ -50,10 +50,36 @@ $orderBy = match ($sort) {
     default      => 'id DESC',
 };
 
-$sql = 'SELECT * FROM products WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . $orderBy;
+$whereSql = implode(' AND ', $where);
+
+// Đếm tổng số sản phẩm thỏa bộ lọc để phân trang (12 sản phẩm / trang)
+$countStmt = $pdo->prepare("SELECT COUNT(*) FROM products WHERE {$whereSql}");
+$countStmt->execute($bind);
+$totalItems = (int)$countStmt->fetchColumn();
+
+$perPage    = 12;
+$totalPages = max(1, (int)ceil($totalItems / $perPage));
+$page       = max(1, min($totalPages, (int)($_GET['page'] ?? 1)));
+$offset     = ($page - 1) * $perPage;
+
+$sql = "SELECT * FROM products WHERE {$whereSql} ORDER BY {$orderBy} LIMIT {$perPage} OFFSET {$offset}";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($bind);
 $products = $stmt->fetchAll();
+
+// Hàm tạo URL giữ nguyên bộ lọc khi chuyển trang
+$buildPageUrl = function (int $targetPage) use ($q, $category, $brand, $minPrice, $maxPrice, $sort): string {
+    $params = array_filter([
+        'q'         => $q,
+        'category'  => $category,
+        'brand'     => $brand,
+        'min_price' => $minPrice,
+        'max_price' => $maxPrice,
+        'sort'      => $sort !== 'newest' ? $sort : '',
+        'page'      => $targetPage > 1 ? $targetPage : '',
+    ], fn($v) => $v !== '');
+    return 'san-pham.php' . (!empty($params) ? '?' . http_build_query($params) : '');
+};
 
 require __DIR__ . '/includes/header.php';
 ?>
@@ -62,7 +88,7 @@ require __DIR__ . '/includes/header.php';
   <div class="container">
     <div class="breadcrumb">
       <a href="index.php">Trang chủ</a> / <strong><?= e($category !== '' ? $category : 'Tất cả sản phẩm') ?></strong>
-      (Tìm thấy <strong><?= count($products) ?></strong> sản phẩm từ MySQL)
+      — Hiển thị <strong><?= count($products) ?></strong> / <strong><?= $totalItems ?></strong> sản phẩm (Trang <strong><?= $page ?>/<?= $totalPages ?></strong>)
     </div>
 
     <!-- Bộ lọc -->
@@ -134,6 +160,40 @@ require __DIR__ . '/includes/header.php';
         <?php endforeach; ?>
       <?php endif; ?>
     </div>
+    <!-- Thanh phân trang -->
+    <?php if ($totalPages > 1): ?>
+      <nav class="pagination" aria-label="Phân trang sản phẩm">
+        <?php if ($page > 1): ?>
+          <a href="<?= e($buildPageUrl($page - 1)) ?>" class="page-link">&laquo; Trước</a>
+        <?php else: ?>
+          <span class="page-link disabled">&laquo; Trước</span>
+        <?php endif; ?>
+
+        <?php
+        $start = max(1, $page - 2);
+        $end   = min($totalPages, $page + 2);
+        if ($start > 1):
+        ?>
+          <a href="<?= e($buildPageUrl(1)) ?>" class="page-link">1</a>
+          <?php if ($start > 2): ?><span class="page-dots">...</span><?php endif; ?>
+        <?php endif; ?>
+
+        <?php for ($i = $start; $i <= $end; $i++): ?>
+          <a href="<?= e($buildPageUrl($i)) ?>" class="page-link <?= $i === $page ? 'active' : '' ?>"><?= $i ?></a>
+        <?php endfor; ?>
+
+        <?php if ($end < $totalPages): ?>
+          <?php if ($end < $totalPages - 1): ?><span class="page-dots">...</span><?php endif; ?>
+          <a href="<?= e($buildPageUrl($totalPages)) ?>" class="page-link"><?= $totalPages ?></a>
+        <?php endif; ?>
+
+        <?php if ($page < $totalPages): ?>
+          <a href="<?= e($buildPageUrl($page + 1)) ?>" class="page-link">Sau &raquo;</a>
+        <?php else: ?>
+          <span class="page-link disabled">Sau &raquo;</span>
+        <?php endif; ?>
+      </nav>
+    <?php endif; ?>
   </div>
 </main>
 
