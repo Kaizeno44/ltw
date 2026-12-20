@@ -17,7 +17,7 @@
       <ul class="footer-list">
         <li>
           <i class="ri-phone-line"></i>
-          <span><strong>Hotline:</strong> <span class="hotline">0984 241 345 | 0941 435 980</span></span>
+          <span><strong>Hotline:</strong> <span class="hotline">0925 931 331 | 0925 931 332</span></span>
         </li>
         <li>
           <i class="ri-mail-line"></i>
@@ -48,8 +48,8 @@
           Lông Sports</li>
         <li><i class="ri-question-answer-line"></i> Hướng dẫn cách chọn vợt cầu lông cho người mới chơi</li>
         <li><i class="ri-money-dollar-circle-line"></i> Hướng dẫn thanh toán</li>
-        <li><i class="ri-shield-check-line"></i> <a href="tai-khoan.php#bao-hanh">Kiểm tra bảo hành</a></li>
-        <li><i class="ri-file-search-line"></i> <a href="tai-khoan.php#tra-cuu">Kiểm tra đơn hàng</a></li>
+        <li><i class="ri-shield-check-line"></i> <a href="kiem-tra-bao-hanh.php">Kiểm tra bảo hành</a></li>
+        <li><i class="ri-file-search-line"></i> <a href="tra-cuu-don-hang.php">Kiểm tra đơn hàng</a></li>
         <li><i class="ri-shopping-bag-3-line"></i> Hướng dẫn mua hàng</li>
       </ul>
     </div>

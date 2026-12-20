@@ -1,7 +1,9 @@
 <?php
 $activePage = $activePage ?? '';
 $pageTitle  = $pageTitle ?? 'Shop Cầu Lông - Cửa Hàng Cầu Lông Số 1 Việt Nam';
+$role       = $_SESSION['role'] ?? '';
 $user       = $_SESSION['user'] ?? null;
+$adminUser  = $_SESSION['admin'] ?? null;
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -9,14 +11,18 @@ $user       = $_SESSION['user'] ?? null;
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($pageTitle) ?></title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo-shop.svg">
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
   <header class="header" id="site-header">
     <a href="index.php" class="logo">
-      <i class="ri-ping-pong-line logo-icon"></i>
-      <span>Shop Cầu Lông</span>
+      <img src="assets/images/logo-shop.svg" alt="Shop Cầu Lông" class="logo-img">
+      <span class="logo-text">
+        <strong>Shop <em>Cầu Lông</em></strong>
+        <small>BADMINTON SPORTS</small>
+      </span>
     </a>
 
     <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Mở menu">
@@ -42,7 +48,7 @@ $user       = $_SESSION['user'] ?? null;
           </div>
         </li>
         <li class="nav-left-item">
-          <a href="index.php#san-pham-cau-long" class="nav-left-link">Tin tức</a>
+          <a href="tin-tuc.php" class="nav-left-link <?= $activePage === 'news' ? 'active' : '' ?>">Tin tức</a>
         </li>
       </ul>
     </nav>
@@ -58,32 +64,45 @@ $user       = $_SESSION['user'] ?? null;
     <nav class="nav-right">
       <ul class="nav-right-list">
         <li class="nav-right-item">
-          <a href="tai-khoan.php" class="nav-right-link">
-            <i class="ri-user-line"></i> <?= $user ? e($user['name']) : 'Tài khoản' ?> <i class="ri-arrow-down-s-line"></i>
-          </a>
-          <div class="dropdown-menu">
-            <?php if ($user): ?>
+          <?php if ($role === 'admin' && $adminUser): ?>
+            <a href="admin.php" class="nav-right-link" style="color: var(--accent-red);">
+              <i class="ri-shield-user-line"></i> Admin (<?= e($adminUser['username']) ?>) <i class="ri-arrow-down-s-line"></i>
+            </a>
+            <div class="dropdown-menu">
+              <a href="admin.php">Trang quản trị (Admin)</a>
+              <a href="admin.php?logout=1">Đăng xuất</a>
+            </div>
+          <?php elseif ($role === 'customer' && $user): ?>
+            <a href="tai-khoan.php" class="nav-right-link">
+              <i class="ri-user-line"></i> <?= e($user['name']) ?> <i class="ri-arrow-down-s-line"></i>
+            </a>
+            <div class="dropdown-menu">
               <a href="tai-khoan.php">Thông tin tài khoản</a>
+              <a href="tra-cuu-don-hang.php">Đơn hàng của tôi</a>
               <a href="tai-khoan.php?logout=1">Đăng xuất</a>
-            <?php else: ?>
-              <a href="tai-khoan.php#dang-nhap">Đăng nhập</a>
-              <a href="tai-khoan.php#dang-ky">Đăng ký</a>
-            <?php endif; ?>
-            <a href="admin.php">Quản trị (Admin)</a>
-          </div>
+            </div>
+          <?php else: ?>
+            <a href="dang-nhap.php" class="nav-right-link">
+              <i class="ri-user-line"></i> Tài khoản <i class="ri-arrow-down-s-line"></i>
+            </a>
+            <div class="dropdown-menu">
+              <a href="dang-nhap.php">Đăng nhập</a>
+              <a href="dang-ky.php">Đăng ký</a>
+            </div>
+          <?php endif; ?>
         </li>
         <li class="nav-right-item">
           <a href="gio-hang.php" class="nav-right-link">
-            <i class="ri-shopping-cart-2-line"></i> Giỏ hàng <span class="cart-count"><?= cart_count() ?></span> <i class="ri-arrow-down-s-line"></i>
+            <i class="ri-shopping-cart-2-line"></i> Giỏ hàng <span id="header-cart-count" class="cart-count"><?= cart_count() ?></span> <i class="ri-arrow-down-s-line"></i>
           </a>
         </li>
         <li class="nav-right-item">
-          <a href="tai-khoan.php#tra-cuu" class="nav-right-link">
+          <a href="tra-cuu-don-hang.php" class="nav-right-link">
             <i class="ri-file-list-3-line"></i> Tra cứu đơn hàng <i class="ri-arrow-down-s-line"></i>
           </a>
           <div class="dropdown-menu">
-            <a href="tai-khoan.php#tra-cuu">Kiểm tra đơn hàng</a>
-            <a href="tai-khoan.php#bao-hanh">Kiểm tra bảo hành</a>
+            <a href="tra-cuu-don-hang.php">Tra cứu đơn hàng</a>
+            <a href="kiem-tra-bao-hanh.php">Kiểm tra bảo hành</a>
           </div>
         </li>
       </ul>

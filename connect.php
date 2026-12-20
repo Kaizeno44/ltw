@@ -81,7 +81,80 @@ function vnd(float|int|string $price): string
     return number_format((float)$price, 0, ',', '.') . ' đ';
 }
 
+function current_cart_owner(): string
+{
+    if (($_SESSION['role'] ?? '') === 'admin' && !empty($_SESSION['admin']['id'])) {
+        return 'admin:' . (int)$_SESSION['admin']['id'];
+    }
+    if (($_SESSION['role'] ?? '') === 'customer' && !empty($_SESSION['user']['id'])) {
+        return 'customer:' . (int)$_SESSION['user']['id'];
+    }
+    return 'guest';
+}
+
+// Tự động bảo vệ giỏ hàng: nếu giỏ hàng thuộc về tài khoản khác (VD: Admin) thì tự làm sạch
+if (!empty($_SESSION['cart'])) {
+    $curOwner   = current_cart_owner();
+    $savedOwner = (string)($_SESSION['cart_owner'] ?? '');
+    if ($savedOwner !== '' && $savedOwner !== 'guest' && $savedOwner !== $curOwner) {
+        $_SESSION['cart'] = [];
+        $_SESSION['cart_owner'] = $curOwner;
+    }
+}
+
 function cart_count(): int
 {
-    return array_sum($_SESSION['cart'] ?? []);
+    $total = 0;
+    foreach (($_SESSION['cart'] ?? []) as $item) {
+        $total += is_array($item) ? (int)($item['qty'] ?? 0) : (int)$item;
+    }
+    return $total;
+}
+
+/**
+ * Danh sách size / phân loại theo danh mục sản phẩm (Vợt, Giày, Quần áo, Phụ kiện)
+ */
+function product_size_options(string $category): array
+{
+    $cat = mb_strtolower(trim($category), 'UTF-8');
+
+    if (str_contains($cat, 'vợt')) {
+        return [
+            'label'   => 'Chọn phiên bản (Trọng lượng - Chu vi cán)',
+            'options' => ['4U - G5', '3U - G5', '5U - G5'],
+            'hint'    => 'Gợi ý: 4U (80–84g) phổ thông dễ đánh; 3U (85–89g) đầm tay thiên công; 5U (75–79g) siêu nhẹ trợ lực.',
+        ];
+    }
+    if (str_contains($cat, 'giày')) {
+        return [
+            'label'   => 'Chọn Size giày (EU)',
+            'options' => ['38', '39', '40', '41', '42', '43', '44'],
+            'hint'    => 'Gợi ý: Bàn chân bè nên chọn tăng 0.5 – 1 size so với giày thể thao thường.',
+        ];
+    }
+    if (str_contains($cat, 'áo') || str_contains($cat, 'quần') || str_contains($cat, 'váy')) {
+        return [
+            'label'   => 'Chọn Size trang phục',
+            'options' => ['S', 'M', 'L', 'XL', 'XXL'],
+            'hint'    => 'Form thể thao co giãn thoáng khí, thấm hút mồ hôi tốt.',
+        ];
+    }
+
+    return [
+        'label'   => 'Phân loại',
+        'options' => ['Tiêu chuẩn (Free Size)'],
+        'hint'    => '',
+    ];
+}
+
+/**
+ * Lọc HTML an toàn cho mô tả soạn từ Rich Text Editor (giữ thẻ định dạng, loại bỏ script/XSS)
+ */
+function sanitize_html(?string $html): string
+{
+    $allowed = '<p><br><strong><b><em><i><u><s><ul><ol><li><h1><h2><h3><h4><blockquote><span><a>';
+    $clean   = strip_tags((string)$html, $allowed);
+    $clean   = preg_replace('/\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean) ?? $clean;
+    $clean   = preg_replace('/javascript\s*:/i', '', $clean) ?? $clean;
+    return $clean;
 }

@@ -38,6 +38,20 @@ $relStmt = $pdo->prepare('SELECT * FROM products WHERE category = :cat AND id <>
 $relStmt->execute([':cat' => $product['category'], ':id' => $id]);
 $related = $relStmt->fetchAll();
 
+// Tải thư viện nhiều ảnh từ bảng product_images (nếu bảng đã tồn tại)
+$galleryImages = [$product['image']];
+try {
+    $gStmt = $pdo->prepare('SELECT image_path FROM product_images WHERE product_id = :pid ORDER BY id ASC');
+    $gStmt->execute([':pid' => $id]);
+    foreach ($gStmt->fetchAll(PDO::FETCH_COLUMN) as $imgPath) {
+        if (!in_array($imgPath, $galleryImages, true)) {
+            $galleryImages[] = $imgPath;
+        }
+    }
+} catch (PDOException $e) {
+    // Bảng product_images sẽ được tạo tự động khi vào Admin
+}
+
 $activePage = 'products';
 $pageTitle  = $product['name'] . ' - Shop Cầu Lông';
 
@@ -53,8 +67,20 @@ require __DIR__ . '/includes/header.php';
     </div>
 
     <section class="card-box detail-grid">
-      <div class="detail-image-box">
-        <img src="<?= e($product['image']) ?>" alt="<?= e($product['name']) ?>">
+      <div>
+        <div class="detail-image-box">
+          <img id="main-product-image" src="<?= e($product['image']) ?>" alt="<?= e($product['name']) ?>">
+        </div>
+        <?php if (count($galleryImages) > 1): ?>
+          <div class="gallery-thumbs">
+            <?php foreach ($galleryImages as $idx => $gImg): ?>
+              <button type="button" class="gallery-thumb <?= $idx === 0 ? 'active' : '' ?>"
+                      onclick="document.getElementById('main-product-image').src='<?= e($gImg) ?>'; document.querySelectorAll('.gallery-thumb').forEach(b=>b.classList.remove('active')); this.classList.add('active');">
+                <img src="<?= e($gImg) ?>" alt="Ảnh <?= $idx + 1 ?>">
+              </button>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
       </div>
 
       <div>
@@ -79,20 +105,39 @@ require __DIR__ . '/includes/header.php';
           </div>
         <?php endif; ?>
 
-        <p style="font-size: 14.5px; color: #334155; margin-bottom: 18px;">
-          <?= nl2br(e($product['description'])) ?>
-        </p>
+        <div class="rich-content" style="font-size: 14.5px; color: #334155; margin-bottom: 18px;">
+          <?= sanitize_html($product['description']) ?>
+        </div>
 
-        <form action="gio-hang.php" method="post" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <form action="gio-hang.php" method="post" class="js-ajax-cart-form">
           <input type="hidden" name="action" value="add">
           <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
-          <label for="qty" style="font-weight: 600;">Số lượng:</label>
-          <div class="qty-control">
-            <button type="button" class="qty-btn js-qty-minus">−</button>
-            <input type="number" id="qty" name="quantity" value="1" min="1" max="<?= max(1, (int)$product['stock']) ?>">
-            <button type="button" class="qty-btn js-qty-plus">+</button>
+
+          <?php $sizeCfg = product_size_options((string)$product['category']); ?>
+          <div class="size-selector-group">
+            <div class="size-selector-label"><?= e($sizeCfg['label']) ?>:</div>
+            <div class="size-pills">
+              <?php foreach ($sizeCfg['options'] as $idx => $opt): ?>
+                <label class="size-pill">
+                  <input type="radio" name="size" value="<?= e($opt) ?>" <?= $idx === 0 ? 'checked' : '' ?> required>
+                  <span><?= e($opt) ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
+            <?php if ($sizeCfg['hint'] !== ''): ?>
+              <div class="size-selector-hint"><i class="ri-information-line"></i> <?= e($sizeCfg['hint']) ?></div>
+            <?php endif; ?>
           </div>
-          <button type="submit" class="btn btn-red"><i class="ri-shopping-cart-2-line"></i> Thêm vào giỏ hàng</button>
+
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <label for="qty" style="font-weight: 600;">Số lượng:</label>
+            <div class="qty-control">
+              <button type="button" class="qty-btn js-qty-minus">−</button>
+              <input type="number" id="qty" name="quantity" value="1" min="1" max="<?= max(1, (int)$product['stock']) ?>">
+              <button type="button" class="qty-btn js-qty-plus">+</button>
+            </div>
+            <button type="submit" class="btn btn-red"><i class="ri-shopping-cart-2-line"></i> Thêm vào giỏ hàng</button>
+          </div>
         </form>
       </div>
     </section>

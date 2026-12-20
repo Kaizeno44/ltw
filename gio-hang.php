@@ -15,30 +15,81 @@ $momoConfig = [
     'account_name' => env('MOMO_ACCOUNT_NAME', 'SHOP CAU LONG SPORTS'),
 ];
 
+// Chuẩn hóa giỏ hàng (hỗ trợ cả định dạng cũ [pid => qty] lẫn mới [key => [product_id, size, qty]])
+$normalizeCart = function () use ($pdo): void {
+    if (empty($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
+        $_SESSION['cart'] = [];
+        return;
+    }
+    $normalized = [];
+    foreach ($_SESSION['cart'] as $k => $v) {
+        if (is_array($v) && isset($v['product_id'])) {
+            $pid  = (int)$v['product_id'];
+            $size = trim((string)($v['size'] ?? 'Tiêu chuẩn (Free Size)'));
+            $qty  = max(1, (int)($v['qty'] ?? 1));
+            $key  = $pid . '::' . $size;
+            if (isset($normalized[$key])) {
+                $normalized[$key]['qty'] += $qty;
+            } else {
+                $normalized[$key] = ['product_id' => $pid, 'size' => $size, 'qty' => $qty];
+            }
+        } else {
+            $pid = (int)$k;
+            $qty = max(1, (int)$v);
+            if ($pid <= 0) continue;
+            $st = $pdo->prepare('SELECT category FROM products WHERE id = :id LIMIT 1');
+            $st->execute([':id' => $pid]);
+            $cat  = (string)($st->fetchColumn() ?: '');
+            $size = product_size_options($cat)['options'][0] ?? 'Tiêu chuẩn (Free Size)';
+            $key  = $pid . '::' . $size;
+            $normalized[$key] = ['product_id' => $pid, 'size' => $size, 'qty' => $qty];
+        }
+    }
+    $_SESSION['cart'] = $normalized;
+};
+$normalizeCart();
+
 // Xử lý thao tác giỏ hàng & đặt hàng
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'add') {
-        $pid = (int)($_POST['product_id'] ?? 0);
-        $qty = max(1, (int)($_POST['quantity'] ?? 1));
+        $pid  = (int)($_POST['product_id'] ?? 0);
+        $qty  = max(1, (int)($_POST['quantity'] ?? 1));
+        $size = trim((string)($_POST['size'] ?? ''));
         if ($pid > 0) {
-            $_SESSION['cart'][$pid] = (int)($_SESSION['cart'][$pid] ?? 0) + $qty;
-            $message = 'Đã thêm sản phẩm vào giỏ hàng!';
+            if ($size === '') {
+                $st = $pdo->prepare('SELECT category FROM products WHERE id = :id LIMIT 1');
+                $st->execute([':id' => $pid]);
+                $size = product_size_options((string)($st->fetchColumn() ?: ''))['options'][0] ?? 'Tiêu chuẩn (Free Size)';
+            }
+            $cartKey = $pid . '::' . $size;
+            $curQty  = (int)($_SESSION['cart'][$cartKey]['qty'] ?? 0);
+            $_SESSION['cart'][$cartKey] = [
+                'product_id' => $pid,
+                'size'       => $size,
+                'qty'        => $curQty + $qty,
+            ];
+            $_SESSION['cart_owner'] = current_cart_owner();
+            $message = 'Đã thêm sản phẩm (' . $size . ') vào giỏ hàng!';
         }
     } elseif ($action === 'update') {
-        $pid = (int)($_POST['product_id'] ?? 0);
-        $qty = (int)($_POST['quantity'] ?? 1);
-        if ($qty <= 0) {
-            unset($_SESSION['cart'][$pid]);
-        } else {
-            $_SESSION['cart'][$pid] = $qty;
+        $cartKey = (string)($_POST['cart_key'] ?? '');
+        $qty     = (int)($_POST['quantity'] ?? 1);
+        if ($cartKey !== '' && isset($_SESSION['cart'][$cartKey])) {
+            if ($qty <= 0) {
+                unset($_SESSION['cart'][$cartKey]);
+            } else {
+                $_SESSION['cart'][$cartKey]['qty'] = $qty;
+            }
+            $message = 'Đã cập nhật giỏ hàng.';
         }
-        $message = 'Đã cập nhật giỏ hàng.';
     } elseif ($action === 'remove') {
-        $pid = (int)($_POST['product_id'] ?? 0);
-        unset($_SESSION['cart'][$pid]);
-        $message = 'Đã xóa sản phẩm khỏi giỏ hàng.';
+        $cartKey = (string)($_POST['cart_key'] ?? '');
+        if ($cartKey !== '') {
+            unset($_SESSION['cart'][$cartKey]);
+            $message = 'Đã xóa sản phẩm khỏi giỏ hàng.';
+        }
     } elseif ($action === 'checkout') {
         $cartSession = $_SESSION['cart'] ?? [];
         if (empty($cartSession)) {
@@ -56,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($fullName === '' || $phone === '' || $email === '' || $address === '') {
                 $error = 'Vui lòng điền đầy đủ thông tin nhận hàng.';
             } else {
-                $ids = array_keys($cartSession);
+                $ids = array_values(array_unique(array_map(fn($it) => (int)$it['product_id'], $cartSession)));
                 $in  = implode(',', array_fill(0, count($ids), '?'));
                 $st  = $pdo->prepare("SELECT * FROM products WHERE id IN ($in)");
                 $st->execute($ids);
@@ -67,11 +118,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $subtotal = 0;
                 $itemsToSave = [];
-                foreach ($cartSession as $pid => $qty) {
+                foreach ($cartSession as $entry) {
+                    $pid  = (int)$entry['product_id'];
+                    $size = (string)($entry['size'] ?? '');
+                    $qty  = (int)($entry['qty'] ?? 1);
                     if (!isset($dbProducts[$pid])) continue;
                     $p = $dbProducts[$pid];
-                    $subtotal += (float)$p['price'] * (int)$qty;
-                    $itemsToSave[] = ['product' => $p, 'qty' => (int)$qty];
+                    $subtotal += (float)$p['price'] * $qty;
+                    $itemsToSave[] = ['product' => $p, 'size' => $size, 'qty' => $qty];
                 }
 
                 $shipping   = ($subtotal <= 2000 || $subtotal >= 2000000) ? 0 : 30000;
@@ -131,21 +185,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $seq = 1;
                     $createdSerials = [];
                     foreach ($itemsToSave as $entry) {
-                        $p   = $entry['product'];
-                        $qty = $entry['qty'];
+                        $p    = $entry['product'];
+                        $size = trim((string)($entry['size'] ?? ''));
+                        $qty  = $entry['qty'];
+                        $displayName = $size !== '' ? ($p['name'] . ' (' . $size . ')') : $p['name'];
                         $sn  = sprintf('SCL-%s-%04d%02d', date('Y'), $orderId, $seq++);
                         $exp = date('Y-m-d', strtotime('+12 months'));
                         $itemStmt->execute([
                             ':oid'   => $orderId,
                             ':pid'   => (int)$p['id'],
-                            ':pname' => $p['name'],
+                            ':pname' => $displayName,
                             ':sn'    => $sn,
                             ':pr'    => (float)$p['price'],
                             ':qty'   => $qty,
                             ':exp'   => $exp,
                         ]);
                         $stockStmt->execute([':qty' => $qty, ':pid' => (int)$p['id']]);
-                        $createdSerials[] = ['name' => $p['name'], 'serial' => $sn, 'expire' => $exp];
+                        $createdSerials[] = ['name' => $displayName, 'serial' => $sn, 'expire' => $exp];
                     }
 
                     $pdo->commit();
@@ -169,16 +225,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $cartItems = [];
 $subtotal  = 0;
 if (!empty($_SESSION['cart'])) {
-    $ids = array_keys($_SESSION['cart']);
+    $ids = array_values(array_unique(array_map(fn($it) => (int)$it['product_id'], $_SESSION['cart'])));
     $in  = implode(',', array_fill(0, count($ids), '?'));
     $st  = $pdo->prepare("SELECT * FROM products WHERE id IN ($in)");
     $st->execute($ids);
+    $dbMap = [];
     foreach ($st->fetchAll() as $p) {
-        $pid = (int)$p['id'];
-        $qty = (int)($_SESSION['cart'][$pid] ?? 1);
+        $dbMap[(int)$p['id']] = $p;
+    }
+    foreach ($_SESSION['cart'] as $cartKey => $entry) {
+        $pid = (int)$entry['product_id'];
+        if (!isset($dbMap[$pid])) continue;
+        $p    = $dbMap[$pid];
+        $size = (string)($entry['size'] ?? 'Tiêu chuẩn (Free Size)');
+        $qty  = max(1, (int)($entry['qty'] ?? 1));
         $line = (float)$p['price'] * $qty;
         $subtotal += $line;
-        $cartItems[] = ['product' => $p, 'qty' => $qty, 'line' => $line];
+        $cartItems[] = [
+            'cart_key' => $cartKey,
+            'product'  => $p,
+            'size'     => $size,
+            'qty'      => $qty,
+            'line'     => $line,
+        ];
     }
 }
 $shipping   = ($subtotal === 0 || $subtotal <= 2000 || $subtotal >= 2000000) ? 0 : 30000;
@@ -317,7 +386,7 @@ require __DIR__ . '/includes/header.php';
           </tbody>
         </table>
         <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
-          <a href="tai-khoan.php?order_query=<?= (int)$orderDone['id'] ?>#tra-cuu" class="btn btn-navy">Tra cứu đơn hàng #<?= (int)$orderDone['id'] ?></a>
+          <a href="tra-cuu-don-hang.php?order_query=<?= (int)$orderDone['id'] ?>" class="btn btn-navy">Tra cứu đơn hàng #<?= (int)$orderDone['id'] ?></a>
           <a href="san-pham.php" class="btn btn-red">Tiếp tục mua sắm</a>
         </div>
       </section>
@@ -347,28 +416,32 @@ require __DIR__ . '/includes/header.php';
                     <img src="<?= e($p['image']) ?>" alt="" style="width: 56px; height: 56px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-light);">
                     <div>
                       <a href="chi-tiet-san-pham.php?id=<?= (int)$p['id'] ?>" style="font-weight: 600; color: var(--nav-blue);"><?= e($p['name']) ?></a>
-                      <div style="font-size: 12px; color: var(--text-muted);">SKU: <?= e($p['sku']) ?></div>
+                      <div style="margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <span style="display: inline-block; padding: 2px 8px; border-radius: 999px; background: #fff1f2; color: var(--accent-red); border: 1px solid #fecdd3; font-size: 12px; font-weight: 700;">
+                          Size / Phân loại: <?= e($ci['size']) ?>
+                        </span>
+                        <span style="font-size: 12px; color: var(--text-muted);">SKU: <?= e($p['sku']) ?></span>
+                      </div>
                     </div>
                   </div>
                 </td>
                 <td><?= vnd($p['price']) ?></td>
                 <td>
-                  <form action="gio-hang.php" method="post" style="display: flex; gap: 6px; align-items: center;">
+                  <form action="gio-hang.php" method="post" class="js-cart-qty-form" data-cart-key="<?= e($ci['cart_key']) ?>" style="display: inline-flex; align-items: center;">
                     <input type="hidden" name="action" value="update">
-                    <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
+                    <input type="hidden" name="cart_key" value="<?= e($ci['cart_key']) ?>">
                     <div class="qty-control">
                       <button type="button" class="qty-btn js-qty-minus">−</button>
-                      <input type="number" name="quantity" value="<?= (int)$ci['qty'] ?>" min="1">
+                      <input type="number" name="quantity" class="js-cart-qty-input" value="<?= (int)$ci['qty'] ?>" min="1" max="<?= max(1, (int)$p['stock']) ?>">
                       <button type="button" class="qty-btn js-qty-plus">+</button>
                     </div>
-                    <button type="submit" class="btn btn-outline" style="padding: 6px 10px;">Lưu</button>
                   </form>
                 </td>
-                <td style="font-weight: 700; color: var(--accent-red);"><?= vnd($ci['line']) ?></td>
+                <td class="js-line-total" style="font-weight: 700; color: var(--accent-red);"><?= vnd($ci['line']) ?></td>
                 <td>
-                  <form id="checkout-form" action="gio-hang.php" method="post" novalidate>
+                  <form action="gio-hang.php" method="post">
                     <input type="hidden" name="action" value="remove">
-                    <input type="hidden" name="product_id" value="<?= (int)$p['id'] ?>">
+                    <input type="hidden" name="cart_key" value="<?= e($ci['cart_key']) ?>">
                     <button type="submit" class="btn btn-outline" style="padding: 6px 10px; color: var(--accent-red);">Xóa</button>
                   </form>
                 </td>
@@ -376,9 +449,9 @@ require __DIR__ . '/includes/header.php';
             <?php endforeach; ?>
           </tbody>
           <tfoot>
-            <tr><td colspan="4" style="text-align: right;"><strong>Tạm tính:</strong></td><td><strong><?= vnd($subtotal) ?></strong></td></tr>
-            <tr><td colspan="4" style="text-align: right;"><strong>Phí vận chuyển:</strong></td><td><?= $shipping === 0 ? 'Miễn phí' : vnd($shipping) ?></td></tr>
-            <tr><td colspan="4" style="text-align: right;"><strong>Tổng thanh toán:</strong></td><td style="font-size: 18px; font-weight: 800; color: var(--accent-red);"><?= vnd($finalTotal) ?></td></tr>
+            <tr><td colspan="4" style="text-align: right;"><strong>Tạm tính:</strong></td><td><strong id="cart-subtotal"><?= vnd($subtotal) ?></strong></td></tr>
+            <tr><td colspan="4" style="text-align: right;"><strong>Phí vận chuyển:</strong></td><td id="cart-shipping"><?= $shipping === 0 ? 'Miễn phí' : vnd($shipping) ?></td></tr>
+            <tr><td colspan="4" style="text-align: right;"><strong>Tổng thanh toán:</strong></td><td id="cart-final-total" style="font-size: 18px; font-weight: 800; color: var(--accent-red);"><?= vnd($finalTotal) ?></td></tr>
           </tfoot>
         </table>
       </section>
@@ -430,7 +503,7 @@ require __DIR__ . '/includes/header.php';
               <?php if ($hasSepayAccount): ?>
                 Ngân hàng: <strong><?= e($sepayConfig['bank_name']) ?></strong> — STK: <code style="font-weight: 700; color: #1d4ed8;"><?= e($sepayConfig['account_no']) ?></code><br>
               <?php endif; ?>
-              <span style="color: var(--text-muted);">Mã QR tự động điền sẵn số tiền <strong><?= vnd($finalTotal) ?></strong> và nội dung chuyển khoản sẽ hiện ngay sau khi bấm <strong>Xác nhận đặt hàng</strong>.</span>
+              <span style="color: var(--text-muted);">Mã QR tự động điền sẵn số tiền <strong id="bank-preview-total"><?= vnd($finalTotal) ?></strong> và nội dung chuyển khoản sẽ hiện ngay sau khi bấm <strong>Xác nhận đặt hàng</strong>.</span>
             </div>
           </div>
 

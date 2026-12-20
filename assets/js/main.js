@@ -203,7 +203,52 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 4.3 Nút tăng / giảm số lượng (- / +) bằng DOM
+  // 4.3 Nút tăng / giảm số lượng (- / +) bằng DOM + Tự động cập nhật giá giỏ hàng bằng Fetch API
+  const syncCartQuantity = async (input) => {
+    const form = input.closest('.js-cart-qty-form');
+    if (!form) return;
+
+    const cartKey = form.dataset.cartKey || '';
+    const min = parseInt(input.min || '1', 10);
+    const max = parseInt(input.max || '999', 10);
+    let qty = parseInt(input.value || '1', 10);
+    if (isNaN(qty) || qty < min) qty = min;
+    if (qty > max) qty = max;
+    input.value = qty;
+
+    const fd = new FormData();
+    fd.append('action', 'cart_update');
+    fd.append('cart_key', cartKey);
+    fd.append('quantity', String(qty));
+
+    try {
+      const res = await fetch('api.php', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!data.ok) return;
+
+      input.value = data.qty;
+      const row = form.closest('tr');
+      const lineCell = row ? row.querySelector('.js-line-total') : null;
+      if (lineCell) lineCell.textContent = data.line_text;
+
+      const subEl = document.getElementById('cart-subtotal');
+      const shipEl = document.getElementById('cart-shipping');
+      const totalEl = document.getElementById('cart-final-total');
+      const bankEl = document.getElementById('bank-preview-total');
+      const badgeEl = document.getElementById('header-cart-count');
+
+      if (subEl) subEl.textContent = data.subtotal_text;
+      if (shipEl) shipEl.textContent = data.shipping_text;
+      if (totalEl) totalEl.textContent = data.final_total_text;
+      if (bankEl) bankEl.textContent = data.final_total_text;
+      if (badgeEl && typeof data.cart_count !== 'undefined') {
+        badgeEl.textContent = data.cart_count;
+      }
+    } catch (err) {
+      console.error('Cart update error:', err);
+    }
+  };
+
   document.addEventListener('click', (e) => {
     const minus = e.target.closest('.js-qty-minus');
     const plus = e.target.closest('.js-qty-plus');
@@ -220,6 +265,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (minus) val = Math.max(min, val - 1);
     if (plus) val = Math.min(max, val + 1);
     input.value = val;
+
+    syncCartQuantity(input);
+  });
+
+  document.addEventListener('change', (e) => {
+    const input = e.target.closest('.js-cart-qty-input');
+    if (input) {
+      syncCartQuantity(input);
+    }
   });
 
   // 4.4 Kiểm tra Form đặt hàng phía client bằng JavaScript DOM
@@ -310,4 +364,86 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.textContent = 'Tôi đã chuyển khoản MoMo';
     }
   });
+
+  // =========================================================================
+  // 5. TUẦN 5 - THÊM GIỎ HÀNG BẰNG FETCH API + TOAST THÔNG BÁO (KHÔNG RELOAD)
+  // =========================================================================
+  const showToast = (message) => {
+    let toast = document.getElementById('app-toast-notify');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'app-toast-notify';
+      toast.className = 'toast-notify';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('show'), 2800);
+  };
+
+  document.addEventListener('submit', async (e) => {
+    const form = e.target.closest('.js-ajax-cart-form');
+    if (!form) return;
+    e.preventDefault();
+
+    const fd = new FormData(form);
+    fd.set('action', 'cart_add');
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const res = await fetch('api.php', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.ok) {
+        const badge = document.getElementById('header-cart-count');
+        if (badge) badge.textContent = data.cart_count;
+        showToast('🛒 ' + data.message);
+      } else {
+        showToast(data.message || 'Không thể thêm vào giỏ hàng.');
+      }
+    } catch (err) {
+      showToast('Lỗi kết nối máy chủ.');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+
+  // =========================================================================
+  // 6. HERO BANNER SLIDER CHẠY TỰ ĐỘNG TRANG CHỦ
+  // =========================================================================
+  const heroSlider = document.getElementById('hero-slider');
+  if (heroSlider) {
+    const slides = heroSlider.querySelectorAll('.hero-slide');
+    const dots = heroSlider.querySelectorAll('.slider-dot');
+    const prevBtn = heroSlider.querySelector('.slider-prev');
+    const nextBtn = heroSlider.querySelector('.slider-next');
+    let current = 0;
+    let autoTimer = null;
+
+    const showSlide = (idx) => {
+      current = (idx + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      dots.forEach((d, i) => d.classList.toggle('active', i === current));
+    };
+
+    const startAuto = () => {
+      stopAuto();
+      autoTimer = setInterval(() => showSlide(current + 1), 4500);
+    };
+
+    const stopAuto = () => {
+      if (autoTimer) clearInterval(autoTimer);
+    };
+
+    if (prevBtn) prevBtn.addEventListener('click', () => { showSlide(current - 1); startAuto(); });
+    if (nextBtn) nextBtn.addEventListener('click', () => { showSlide(current + 1); startAuto(); });
+    dots.forEach((dot, i) => dot.addEventListener('click', () => { showSlide(i); startAuto(); }));
+
+    heroSlider.addEventListener('mouseenter', stopAuto);
+    heroSlider.addEventListener('mouseleave', startAuto);
+
+    startAuto();
+  }
 });

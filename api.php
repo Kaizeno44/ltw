@@ -157,5 +157,155 @@ if ($action === 'check_payment') {
     exit;
 }
 
+// 6. Thêm sản phẩm vào giỏ hàng bằng Fetch API không tải lại trang (POST api.php?action=cart_add)
+if ($action === 'cart_add' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $pid  = (int)($_POST['product_id'] ?? 0);
+    $qty  = max(1, (int)($_POST['quantity'] ?? 1));
+    $size = trim((string)($_POST['size'] ?? ''));
+
+    $stmt = $pdo->prepare('SELECT id, name, category, stock FROM products WHERE id = :id LIMIT 1');
+    $stmt->execute([':id' => $pid]);
+    $product = $stmt->fetch();
+
+    if (!$product) {
+        http_response_code(404);
+        echo json_encode(['ok' => false, 'message' => 'Sản phẩm không tồn tại.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ((int)$product['stock'] <= 0) {
+        echo json_encode(['ok' => false, 'message' => 'Sản phẩm tạm hết hàng.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($size === '') {
+        $opts = product_size_options((string)$product['category'])['options'];
+        $size = $opts[0] ?? 'Tiêu chuẩn (Free Size)';
+    }
+
+    $cartKey = $pid . '::' . $size;
+    $existing = $_SESSION['cart'][$cartKey] ?? null;
+    $currentQty = is_array($existing) ? (int)($existing['qty'] ?? 0) : 0;
+
+    $_SESSION['cart'][$cartKey] = [
+        'product_id' => $pid,
+        'size'       => $size,
+        'qty'        => min((int)$product['stock'], $currentQty + $qty),
+    ];
+    $_SESSION['cart_owner'] = current_cart_owner();
+
+    echo json_encode([
+        'ok'         => true,
+        'message'    => 'Đã thêm "' . $product['name'] . '" (' . $size . ') vào giỏ hàng!',
+        'cart_count' => cart_count(),
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// 6b. Cập nhật số lượng giỏ hàng tự động bằng Fetch API khi bấm +/- (POST api.php?action=cart_update)
+if ($action === 'cart_update' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $cartKey = trim((string)($_POST['cart_key'] ?? ''));
+    $qty     = max(1, (int)($_POST['quantity'] ?? 1));
+
+    if ($cartKey === '' || empty($_SESSION['cart'][$cartKey]) || !is_array($_SESSION['cart'][$cartKey])) {
+        http_response_code(404);
+        echo json_encode(['ok' => false, 'message' => 'Không tìm thấy sản phẩm trong giỏ hàng.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $pid = (int)$_SESSION['cart'][$cartKey]['product_id'];
+    $st  = $pdo->prepare('SELECT id, price, stock FROM products WHERE id = :id LIMIT 1');
+    $st->execute([':id' => $pid]);
+    $prod = $st->fetch();
+
+    if (!$prod) {
+        http_response_code(404);
+        echo json_encode(['ok' => false, 'message' => 'Sản phẩm không tồn tại.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $maxStock = max(1, (int)$prod['stock']);
+    $finalQty = min($maxStock, $qty);
+    $_SESSION['cart'][$cartKey]['qty'] = $finalQty;
+
+    // Tính lại toàn bộ tạm tính, phí ship và tổng thanh toán
+    $ids = array_values(array_unique(array_map(fn($it) => (int)$it['product_id'], $_SESSION['cart'])));
+    $in  = implode(',', array_fill(0, count($ids), '?'));
+    $pSt = $pdo->prepare("SELECT id, price FROM products WHERE id IN ($in)");
+    $pSt->execute($ids);
+    $priceMap = [];
+    foreach ($pSt->fetchAll() as $r) {
+        $priceMap[(int)$r['id']] = (float)$r['price'];
+    }
+
+    $subtotal = 0.0;
+    foreach ($_SESSION['cart'] as $entry) {
+        $ep = (int)$entry['product_id'];
+        if (!isset($priceMap[$ep])) continue;
+        $subtotal += $priceMap[$ep] * (int)$entry['qty'];
+    }
+
+    $lineTotal  = (float)$prod['price'] * $finalQty;
+    $shipping   = ($subtotal === 0.0 || $subtotal <= 2000 || $subtotal >= 2000000) ? 0 : 30000;
+    $finalTotal = $subtotal + $shipping;
+
+    echo json_encode([
+        'ok'               => true,
+        'qty'              => $finalQty,
+        'line_text'        => vnd($lineTotal),
+        'subtotal_text'    => vnd($subtotal),
+        'shipping_text'    => $shipping === 0 ? 'Miễn phí' : vnd($shipping),
+        'final_total_text' => vnd($finalTotal),
+        'cart_count'       => cart_count(),
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// 7. Thống kê JSON cho biểu đồ Chart.js trên trang Admin (GET api.php?action=admin_stats)
+if ($action === 'admin_stats') {
+    if (empty($_SESSION['admin'])) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'message' => 'Unauthorized'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // Doanh thu 7 ngày gần nhất (không tính đơn Hủy)
+    $days = [];
+    for ($i = 6; $i >= 0; $i--) {
+        $d = date('Y-m-d', strtotime("-{$i} days"));
+        $days[$d] = 0;
+    }
+    $revStmt = $pdo->query(
+        "SELECT DATE(order_date) AS d, COALESCE(SUM(final_total), 0) AS total
+         FROM orders
+         WHERE status <> 'Hủy' AND order_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+         GROUP BY DATE(order_date)"
+    );
+    foreach ($revStmt->fetchAll() as $row) {
+        if (isset($days[$row['d']])) {
+            $days[$row['d']] = (float)$row['total'];
+        }
+    }
+
+    // Số lượng sản phẩm theo danh mục
+    $catStmt = $pdo->query(
+        'SELECT category, COUNT(*) AS total FROM products GROUP BY category ORDER BY total DESC'
+    );
+    $cats = $catStmt->fetchAll();
+
+    echo json_encode([
+        'ok' => true,
+        'revenue' => [
+            'labels' => array_map(fn($d) => date('d/m', strtotime($d)), array_keys($days)),
+            'values' => array_values($days),
+        ],
+        'categories' => [
+            'labels' => array_column($cats, 'category'),
+            'values' => array_map('intval', array_column($cats, 'total')),
+        ],
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 http_response_code(400);
 echo json_encode(['ok' => false, 'message' => 'Action không hợp lệ.'], JSON_UNESCAPED_UNICODE);
