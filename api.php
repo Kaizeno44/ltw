@@ -7,12 +7,22 @@ header('Content-Type: application/json; charset=utf-8');
 
 $action = trim((string)($_REQUEST['action'] ?? ''));
 
-// 1. Live Search Suggestions (GET api.php?action=suggestions&q=...)
+// 1. Live Search Suggestions (GET api.php?action=suggestions&q=...) — Có Redis Cache (TTL 300s)
 if ($action === 'suggestions') {
     $q = trim((string)($_GET['q'] ?? ''));
     if ($q === '') {
-        echo json_encode(['ok' => true, 'items' => []], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => true, 'items' => [], 'cache' => 'BYPASS'], JSON_UNESCAPED_UNICODE);
         exit;
+    }
+
+    $redis    = RedisCache::instance();
+    $cacheKey = 'scl:suggest:' . md5(mb_strtolower($q, 'UTF-8'));
+    if ($redis->isConnected()) {
+        $cached = $redis->get($cacheKey);
+        if ($cached !== null) {
+            echo json_encode(['ok' => true, 'items' => json_decode($cached, true), 'cache' => 'REDIS_HIT'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
     }
 
     $kw = '%' . $q . '%';
@@ -31,13 +41,28 @@ if ($action === 'suggestions') {
         'price_text' => vnd($r['price']),
     ], $rows);
 
-    echo json_encode(['ok' => true, 'items' => $items], JSON_UNESCAPED_UNICODE);
+    if ($redis->isConnected()) {
+        $redis->set($cacheKey, json_encode($items, JSON_UNESCAPED_UNICODE), 300);
+    }
+
+    echo json_encode(['ok' => true, 'items' => $items, 'cache' => $redis->isConnected() ? 'REDIS_MISS' : 'MYSQL'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-// 2. Lọc sản phẩm theo tab trên trang chủ không reload (GET api.php?action=products&category=...)
+// 2. Lọc sản phẩm theo tab trên trang chủ không reload — Có Redis Cache (TTL 300s)
 if ($action === 'products') {
     $category = trim((string)($_GET['category'] ?? ''));
+    $redis    = RedisCache::instance();
+    $cacheKey = 'scl:home_products:' . md5($category);
+
+    if ($redis->isConnected()) {
+        $cached = $redis->get($cacheKey);
+        if ($cached !== null) {
+            echo json_encode(['ok' => true, 'items' => json_decode($cached, true), 'cache' => 'REDIS_HIT'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
+
     if ($category !== '') {
         $stmt = $pdo->prepare('SELECT id, name, image, price FROM products WHERE category = :cat ORDER BY id DESC LIMIT 8');
         $stmt->execute([':cat' => $category]);
@@ -53,7 +78,11 @@ if ($action === 'products') {
         'price_text' => vnd($r['price']),
     ], $rows);
 
-    echo json_encode(['ok' => true, 'items' => $items], JSON_UNESCAPED_UNICODE);
+    if ($redis->isConnected()) {
+        $redis->set($cacheKey, json_encode($items, JSON_UNESCAPED_UNICODE), 300);
+    }
+
+    echo json_encode(['ok' => true, 'items' => $items, 'cache' => $redis->isConnected() ? 'REDIS_MISS' : 'MYSQL'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 

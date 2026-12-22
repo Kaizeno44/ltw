@@ -101,6 +101,16 @@ $upd->execute([
     ':id' => $orderId,
 ]);
 
+// Đẩy sự kiện thanh toán thành công sang RabbitMQ để worker.php xử lý bất đồng bộ
+$mq = new RabbitMQClient();
+$mq->publish('shopcaulong_payments', [
+    'event'    => 'sepay_paid',
+    'order_id' => $orderId,
+    'amount'   => $amount,
+    'ref_code' => $refCode,
+    'paid_at'  => date('Y-m-d H:i:s'),
+]);
+
 $writeLog('200_PAID', 'Order #' . $orderId . ' updated to Da thanh toan');
 echo json_encode([
     'success'  => true,

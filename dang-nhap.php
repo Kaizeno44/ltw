@@ -1,18 +1,22 @@
 <?php
 require_once __DIR__ . '/connect.php';
 
-// Đảm bảo có sẵn tài khoản admin (0925931331) & quantri (0925931332)
+// Đảm bảo có sẵn tài khoản demo cho cả 2 Role: Admin & Khách hàng
 $pdo->prepare('INSERT IGNORE INTO admin (username, password, email, phone) VALUES ("admin", :pw, "admin@shopcaulong.vn", "0925931331")')
     ->execute([':pw' => password_hash('admin123', PASSWORD_BCRYPT)]);
 $pdo->prepare('INSERT IGNORE INTO admin (username, password, email, phone) VALUES ("quantri", :pw, "quantri@shopcaulong.vn", "0925931332")')
     ->execute([':pw' => password_hash('Quantri@2026', PASSWORD_BCRYPT)]);
+$pdo->prepare('INSERT IGNORE INTO users (name, email, phone, password, address, city, district) VALUES ("Nguyễn Văn Khách", "khachhang@shopcaulong.vn", "0909123456", :pw, "123 Võ Oanh, P.25", "TP. Hồ Chí Minh", "Bình Thạnh")')
+    ->execute([':pw' => password_hash('123456', PASSWORD_BCRYPT)]);
+
+$auth = new Auth($pdo);
 
 // Nếu đã đăng nhập rồi thì điều hướng đúng theo role
-if (($_SESSION['role'] ?? '') === 'admin' && !empty($_SESSION['admin'])) {
+if ($auth->isAdmin()) {
     header('Location: admin.php');
     exit;
 }
-if (($_SESSION['role'] ?? '') === 'customer' && !empty($_SESSION['user'])) {
+if ($auth->isCustomer()) {
     header('Location: tai-khoan.php');
     exit;
 }
@@ -28,55 +32,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($loginId === '' || $password === '') {
         $err = 'Vui lòng nhập đầy đủ tài khoản và mật khẩu.';
     } else {
-        // 1. Kiểm tra role ADMIN trước (theo username hoặc email)
-        $admStmt = $pdo->prepare('SELECT * FROM admin WHERE username = :u OR email = :e LIMIT 1');
-        $admStmt->execute([':u' => $loginId, ':e' => $loginId]);
-        $admin = $admStmt->fetch();
+        // Redis Rate Limiting: tối đa 5 lần đăng nhập sai trong 60 giây (tự bỏ qua nếu Redis chưa bật)
+        $redis   = RedisCache::instance();
+        $ip      = (string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+        $rateKey = 'scl:rate:login:' . md5($ip);
+        $attempts = $redis->isConnected() ? (int)($redis->get($rateKey) ?? 0) : 0;
 
-        if ($admin && password_verify($password, $admin['password'])) {
-            session_regenerate_id(true);
-            unset($_SESSION['user'], $_SESSION['cart']);
-            $_SESSION['admin']      = $admin;
-            $_SESSION['role']       = 'admin';
-            $_SESSION['cart_owner'] = 'admin:' . (int)$admin['id'];
-
-            if ($remember) {
-                setcookie('remember_login', $loginId, time() + 86400 * 30, '/', '', false, true);
-            } else {
-                setcookie('remember_login', '', time() - 3600, '/');
+        if ($attempts >= 5) {
+            $wait = max(1, $redis->ttl($rateKey));
+            $err  = "Bạn đã đăng nhập sai quá 5 lần. Vui lòng thử lại sau {$wait} giây (Redis Rate Limit).";
+        } else {
+            $role = $auth->attemptLogin($loginId, $password, $remember);
+            if ($role === 'admin') {
+                if ($redis->isConnected()) {
+                    $redis->del($rateKey);
+                }
+                header('Location: admin.php');
+                exit;
             }
-
-            header('Location: admin.php');
-            exit;
+            if ($role === 'customer') {
+                if ($redis->isConnected()) {
+                    $redis->del($rateKey);
+                }
+                header('Location: tai-khoan.php');
+                exit;
+            }
+            if ($redis->isConnected()) {
+                $redis->incrementRateLimit($rateKey, 60);
+            }
+            $err = 'Tài khoản hoặc mật khẩu không chính xác.';
         }
-
-        // 2. Nếu không phải Admin, kiểm tra role KHÁCH HÀNG (bảng users)
-        $uStmt = $pdo->prepare('SELECT * FROM users WHERE email = :em LIMIT 1');
-        $uStmt->execute([':em' => $loginId]);
-        $user = $uStmt->fetch();
-
-        if ($user && password_verify($password, $user['password'])) {
-            session_regenerate_id(true);
-            $newOwner = 'customer:' . (int)$user['id'];
-            if (($_SESSION['cart_owner'] ?? 'guest') !== 'guest' && ($_SESSION['cart_owner'] ?? '') !== $newOwner) {
-                unset($_SESSION['cart']);
-            }
-            unset($_SESSION['admin']);
-            $_SESSION['user']       = $user;
-            $_SESSION['role']       = 'customer';
-            $_SESSION['cart_owner'] = $newOwner;
-
-            if ($remember) {
-                setcookie('remember_login', $loginId, time() + 86400 * 30, '/', '', false, true);
-            } else {
-                setcookie('remember_login', '', time() - 3600, '/');
-            }
-
-            header('Location: tai-khoan.php');
-            exit;
-        }
-
-        $err = 'Tài khoản hoặc mật khẩu không chính xác.';
     }
 }
 

@@ -168,7 +168,7 @@ require __DIR__ . '/includes/header.php';
           <div class="section-heading">
             <h2>Bài viết <span>liên quan</span></h2>
           </div>
-          <div class="product-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="news-grid">
             <?php foreach ($related as $r): ?>
               <article class="product-card" style="text-align: left; padding: 0; overflow: hidden;">
                 <a href="tin-tuc.php?id=<?= (int)$r['id'] ?>">
@@ -199,7 +199,7 @@ require __DIR__ . '/includes/header.php';
         <?php endforeach; ?>
       </div>
 
-      <div class="product-grid" style="grid-template-columns: repeat(3, 1fr);">
+      <div class="news-grid">
         <?php foreach ($articles as $a): ?>
           <article class="product-card" style="text-align: left; padding: 0; overflow: hidden;">
             <a href="tin-tuc.php?id=<?= (int)$a['id'] ?>" style="display: flex; flex-direction: column; height: 100%;">

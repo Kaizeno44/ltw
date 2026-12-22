@@ -205,7 +205,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     $pdo->commit();
-                    unset($_SESSION['cart']);
+                    unset($_SESSION['cart'], $_SESSION['cart_owner']);
+
+                    // Đẩy sự kiện đơn hàng mới vào hàng đợi RabbitMQ (xử lý bất đồng bộ bởi worker.php)
+                    $mq = new RabbitMQClient();
+                    $mq->publish('shopcaulong_orders', [
+                        'event'          => 'order_created',
+                        'order_id'       => $orderId,
+                        'full_name'      => $fullName,
+                        'email'          => $email,
+                        'phone'          => $phone,
+                        'payment_method' => $method,
+                        'total'          => $finalTotal,
+                        'serials'        => $createdSerials,
+                        'created_at'     => date('Y-m-d H:i:s'),
+                    ]);
+
                     $orderDone = [
                         'id'             => $orderId,
                         'total'          => $finalTotal,
@@ -373,18 +388,20 @@ require __DIR__ . '/includes/header.php';
         <?php endif; ?>
 
         <p style="margin-bottom: 10px;"><strong>Mã Seri bảo hành điện tử của bạn:</strong></p>
-        <table class="styled-table">
-          <thead><tr><th>Sản phẩm</th><th>Mã Seri</th><th>Hạn bảo hành</th></tr></thead>
-          <tbody>
-            <?php foreach ($orderDone['serials'] as $s): ?>
-              <tr>
-                <td><?= e($s['name']) ?></td>
-                <td><code><?= e($s['serial']) ?></code></td>
-                <td><?= e($s['expire']) ?></td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
+        <div class="table-responsive">
+          <table class="styled-table">
+            <thead><tr><th>Sản phẩm</th><th>Mã Seri</th><th>Hạn bảo hành</th></tr></thead>
+            <tbody>
+              <?php foreach ($orderDone['serials'] as $s): ?>
+                <tr>
+                  <td><?= e($s['name']) ?></td>
+                  <td><code><?= e($s['serial']) ?></code></td>
+                  <td><?= e($s['expire']) ?></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
         <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
           <a href="tra-cuu-don-hang.php?order_query=<?= (int)$orderDone['id'] ?>" class="btn btn-navy">Tra cứu đơn hàng #<?= (int)$orderDone['id'] ?></a>
           <a href="san-pham.php" class="btn btn-red">Tiếp tục mua sắm</a>
@@ -398,7 +415,8 @@ require __DIR__ . '/includes/header.php';
     <?php else: ?>
       <section class="card-box">
         <h1 style="font-size: 22px; color: var(--nav-blue); margin-bottom: 16px;">1. Giỏ hàng của bạn</h1>
-        <table class="styled-table">
+        <div class="table-responsive">
+          <table class="styled-table">
           <thead>
             <tr>
               <th>Sản phẩm</th>
@@ -454,6 +472,7 @@ require __DIR__ . '/includes/header.php';
             <tr><td colspan="4" style="text-align: right;"><strong>Tổng thanh toán:</strong></td><td id="cart-final-total" style="font-size: 18px; font-weight: 800; color: var(--accent-red);"><?= vnd($finalTotal) ?></td></tr>
           </tfoot>
         </table>
+        </div>
       </section>
 
       <section class="card-box">

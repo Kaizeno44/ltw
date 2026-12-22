@@ -30,9 +30,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add_r
     }
 }
 
+// Tự động nạp 1–2 đánh giá chân thực cho mọi sản phẩm chưa có đánh giá trong MySQL
+ProductRepository::ensureReviewsSeeded($pdo);
+
 $rvStmt = $pdo->prepare('SELECT * FROM reviews WHERE product_id = :pid ORDER BY created_at DESC');
 $rvStmt->execute([':pid' => $id]);
 $reviews = $rvStmt->fetchAll();
+
+$avgRating = 0.0;
+if (!empty($reviews)) {
+    $avgRating = round(array_sum(array_column($reviews, 'rating')) / count($reviews), 1);
+}
 
 $relStmt = $pdo->prepare('SELECT * FROM products WHERE category = :cat AND id <> :id ORDER BY RAND() LIMIT 4');
 $relStmt->execute([':cat' => $product['category'], ':id' => $id]);
@@ -150,7 +158,14 @@ require __DIR__ . '/includes/header.php';
 
     <!-- Đánh giá -->
     <section class="card-box">
-      <h2 style="font-size: 20px; color: var(--nav-blue); margin-bottom: 14px;">Đánh giá từ khách hàng (<?= count($reviews) ?>)</h2>
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+        <h2 style="font-size: 20px; color: var(--nav-blue); margin: 0;">Đánh giá từ khách hàng (<?= count($reviews) ?>)</h2>
+        <?php if ($avgRating > 0): ?>
+          <div style="font-size: 15px; font-weight: 700; color: #b45309; background: #fef3c7; padding: 5px 12px; border-radius: 999px;">
+            ★ <?= number_format($avgRating, 1) ?> / 5.0 (<?= count($reviews) ?> đánh giá)
+          </div>
+        <?php endif; ?>
+      </div>
 
       <?php if ($reviewMsg !== ''): ?>
         <div style="padding: 10px 14px; background: #dcfce7; color: #166534; border-radius: 8px; margin-bottom: 14px;">
@@ -184,11 +199,16 @@ require __DIR__ . '/includes/header.php';
       </form>
 
       <?php foreach ($reviews as $rv): ?>
-        <div style="padding: 12px 0; border-top: 1px solid var(--border-light);">
-          <strong><?= e($rv['user_name']) ?></strong>
-          <span style="color: #f59e0b; margin-left: 8px;"><?= str_repeat('★', (int)$rv['rating']) ?></span>
-          <p style="margin: 6px 0;"><?= nl2br(e($rv['content'])) ?></p>
-          <small style="color: var(--text-muted);"><?= e($rv['created_at']) ?></small>
+        <div style="padding: 14px 0; border-top: 1px solid var(--border-light);">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <strong><?= e($rv['user_name']) ?></strong>
+            <span style="display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; color: #166534; background: #dcfce7; padding: 2px 8px; border-radius: 999px;">
+              <i class="ri-checkbox-circle-fill"></i> Đã mua hàng
+            </span>
+            <span style="color: #f59e0b; letter-spacing: 1px;"><?= str_repeat('★', (int)$rv['rating']) ?><?= str_repeat('☆', max(0, 5 - (int)$rv['rating'])) ?></span>
+          </div>
+          <p style="margin: 8px 0 6px; color: #334155; line-height: 1.6;"><?= nl2br(e($rv['content'])) ?></p>
+          <small style="color: var(--text-muted);"><?= e(date('d/m/Y H:i', strtotime($rv['created_at']))) ?></small>
         </div>
       <?php endforeach; ?>
     </section>

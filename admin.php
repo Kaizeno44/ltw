@@ -192,13 +192,19 @@ if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $msg .= ' (Đã tải lên ' . count($uploadedImages) . ' ảnh mới)';
             }
+            // Xóa Redis Cache sản phẩm để giao diện cập nhật ngay
+            RedisCache::instance()->flushPrefix('scl:');
         } catch (PDOException $e) {
             $err = 'Lỗi lưu sản phẩm (kiểm tra trùng mã SKU): ' . $e->getMessage();
         }
     } elseif ($action === 'delete_product') {
         $pid = (int)($_POST['id'] ?? 0);
         $pdo->prepare('DELETE FROM products WHERE id = :id')->execute([':id' => $pid]);
+        RedisCache::instance()->flushPrefix('scl:');
         $msg = 'Đã xóa sản phẩm #' . $pid;
+    } elseif ($action === 'flush_redis') {
+        $cleared = RedisCache::instance()->flushPrefix('scl:');
+        $msg = "Đã xóa {$cleared} khóa cache trong Redis!";
     } elseif ($action === 'delete_gallery_image') {
         $imgId  = (int)($_POST['image_id'] ?? 0);
         $editId = (int)($_POST['product_id'] ?? 0);
@@ -389,12 +395,62 @@ require __DIR__ . '/includes/header.php';
         <div class="card-box" style="background: #fee2e2; color: #991b1b; padding: 12px 18px;"><?= e($err) ?></div>
       <?php endif; ?>
 
-      <div class="policy-grid" style="max-width: 100%; margin-bottom: 24px;">
-        <div class="policy-card"><strong style="font-size: 24px; color: var(--nav-blue);"><?= $totalProducts ?></strong><p>Sản phẩm trong MySQL</p></div>
-        <div class="policy-card"><strong style="font-size: 24px; color: var(--accent-red);"><?= $totalOrders ?></strong><p>Tổng đơn hàng</p></div>
-        <div class="policy-card"><strong style="font-size: 24px; color: var(--accent-green-dark);"><?= $totalUsers ?></strong><p>Khách hàng</p></div>
-        <div class="policy-card"><strong style="font-size: 24px; color: var(--accent-orange);"><?= $totalNews ?></strong><p>Bài viết Tin tức</p></div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Sản phẩm trong kho</span>
+          <strong class="kpi-value"><?= $totalProducts ?></strong>
+        </div>
+        <div class="kpi-card kpi-accent-red">
+          <span class="kpi-label">Tổng đơn hàng</span>
+          <strong class="kpi-value"><?= $totalOrders ?></strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Khách hàng đăng ký</span>
+          <strong class="kpi-value"><?= $totalUsers ?></strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Bài viết Tin tức</span>
+          <strong class="kpi-value"><?= $totalNews ?></strong>
+        </div>
       </div>
+
+      <!-- Trạng thái hạ tầng mở rộng: Redis Cache & RabbitMQ Queue (Docker) -->
+      <?php
+        $redisObj = RedisCache::instance();
+        $redisUp  = $redisObj->isConnected() && $redisObj->ping();
+        $mqObj    = new RabbitMQClient();
+        $mqUp     = $mqObj->isConnected();
+        $mqOrders = $mqUp ? ($mqObj->getQueueMessageCount('shopcaulong_orders') ?? 0) : null;
+      ?>
+      <section class="card-box" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; padding: 14px 20px; margin-bottom: 24px;">
+        <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap; font-size: 13.5px;">
+          <div>
+            <strong>Redis Cache:</strong>
+            <?php if ($redisUp): ?>
+              <span style="color: #166534; background: #dcfce7; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 12px;">● Đang hoạt động (6379)</span>
+            <?php else: ?>
+              <span style="color: #64748b; background: #f1f5f9; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 12px;">○ Chưa bật (Fallback MySQL)</span>
+            <?php endif; ?>
+          </div>
+          <div>
+            <strong>RabbitMQ Queue:</strong>
+            <?php if ($mqUp): ?>
+              <span style="color: #166534; background: #dcfce7; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 12px;">● Đang hoạt động (<?= (int)$mqOrders ?> chờ xử lý)</span>
+            <?php else: ?>
+              <span style="color: #64748b; background: #f1f5f9; padding: 2px 9px; border-radius: 999px; font-weight: 600; font-size: 12px;">○ Chưa bật</span>
+            <?php endif; ?>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <?php if ($redisUp): ?>
+            <form action="admin.php" method="post" style="margin: 0;">
+              <input type="hidden" name="action" value="flush_redis">
+              <button type="submit" class="btn btn-outline" style="padding: 6px 12px; font-size: 13px;">Xóa Redis Cache</button>
+            </form>
+          <?php endif; ?>
+          <a href="http://localhost:15672" target="_blank" class="btn btn-navy" style="padding: 6px 12px; font-size: 13px;">Mở RabbitMQ UI</a>
+        </div>
+      </section>
 
       <!-- Biểu đồ thống kê Chart.js nạp dữ liệu qua Fetch API (Tuần 5: 3.5 AJAX + 3.6 Thư viện JS) -->
       <section class="form-grid" style="margin-bottom: 24px;">
