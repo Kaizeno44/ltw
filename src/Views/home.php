@@ -1,32 +1,3 @@
-<?php
-require_once __DIR__ . '/connect.php';
-
-$activePage = 'home';
-$pageTitle  = 'Shop Cầu Lông - Cửa Hàng Cầu Lông Số 1 Việt Nam';
-
-// Lấy danh mục đang chọn ở thanh tab (mặc định: Tất cả)
-$selectedTab = trim((string)($_GET['tab'] ?? ''));
-
-if ($selectedTab !== '') {
-    $stmt = $pdo->prepare('SELECT * FROM products WHERE category = :cat ORDER BY id DESC LIMIT 8');
-    $stmt->execute([':cat' => $selectedTab]);
-} else {
-    $stmt = $pdo->query('SELECT * FROM products ORDER BY id DESC LIMIT 8');
-}
-$products = $stmt->fetchAll();
-
-$tabs = [
-    ''              => 'Tất cả',
-    'Vợt cầu lông'  => 'Vợt Cầu Lông',
-    'Giày cầu lông' => 'Giày Cầu Lông',
-    'Áo cầu lông'   => 'Áo Cầu Lông',
-    'Váy cầu lông'  => 'Váy cầu lông',
-    'Quần cầu lông' => 'Quần Cầu Lông',
-];
-
-require __DIR__ . '/includes/header.php';
-?>
-
 <main>
   <!-- HERO BANNER SLIDER CHẠY TỰ ĐỘNG (4 ẢNH CHÍNH HÃNG) -->
   <section class="hero-slider" id="hero-slider">
@@ -87,7 +58,7 @@ require __DIR__ . '/includes/header.php';
     </div>
   </section>
 
-  <!-- 4 THẺ CAM KẾT -->
+  <!-- 4 CAM KẾT (TRUST STRIP) -->
   <section class="policy-section">
     <div class="container">
       <div class="policy-grid">
@@ -111,7 +82,7 @@ require __DIR__ . '/includes/header.php';
     </div>
   </section>
 
-  <!-- TABS LỌC & LƯỚI SẢN PHẨM ĐỌC TRỰC TIẾP TỪ MYSQL -->
+  <!-- TABS LỌC & LƯỚI SẢN PHẨM ĐỌC TỪ PRODUCTMODEL (MVC) -->
   <section class="products-showcase" id="danh-sach-noi-bat">
     <div class="container">
       <div class="filter-tabs">
@@ -228,5 +199,3 @@ require __DIR__ . '/includes/header.php';
     </div>
   </section>
 </main>
-
-<?php require __DIR__ . '/includes/footer.php'; ?>

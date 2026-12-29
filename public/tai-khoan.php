@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/connect.php';
+require_once dirname(__DIR__) . '/config/connect.php';
 
 if (isset($_GET['logout'])) {
     unset($_SESSION['user'], $_SESSION['admin'], $_SESSION['role'], $_SESSION['cart'], $_SESSION['cart_owner']);
@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $u = $_SESSION['user'];
 $pageTitle = 'Tài khoản của tôi - Shop Cầu Lông';
-require __DIR__ . '/includes/header.php';
+require BASE_PATH . '/src/Views/partials/header.php';
 ?>
 
 <main class="page-main">
@@ -148,4 +148,4 @@ require __DIR__ . '/includes/header.php';
   </div>
 </main>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
+<?php require BASE_PATH . '/src/Views/partials/footer.php'; ?>

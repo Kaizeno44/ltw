@@ -1,0 +1,16 @@
+{
+    "name": "kaizeno44/shop-cau-long",
+    "description": "Website Ban Hang Cau Long Chinh Hang (PHP 8 MVC + MySQL + Redis + RabbitMQ + SePay)",
+    "type": "project",
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "classmap": [
+            "src/Core",
+            "src/Controllers",
+            "src/Models",
+            "src/Services"
+        ]
+    }
+}

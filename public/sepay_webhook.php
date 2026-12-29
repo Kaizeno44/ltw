@@ -7,13 +7,13 @@ declare(strict_types=1);
  *   URL: https://<link-cloudflare-cua-ban>/sepay_webhook.php
  *   Kiểu xác thực: API Key -> nhập giống 'webhook_api_key' trong sepay_config.php
  */
-require_once __DIR__ . '/connect.php';
-$sepay = require __DIR__ . '/sepay_config.php';
+require_once dirname(__DIR__) . '/config/connect.php';
+$sepay = require dirname(__DIR__) . '/config/sepay_config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
 $rawBody = file_get_contents('php://input') ?: '';
-$logFile = __DIR__ . '/sepay_webhook.log';
+$logFile = BASE_PATH . '/sepay_webhook.log';
 $writeLog = function (string $status, string $msg) use ($logFile, $rawBody): void {
     $line = '[' . date('Y-m-d H:i:s') . "] {$status} | {$msg} | BODY: {$rawBody}\n";
     @file_put_contents($logFile, $line, FILE_APPEND);

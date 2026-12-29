@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/connect.php';
+require_once dirname(__DIR__) . '/config/connect.php';
 
 $message   = '';
 $error     = '';
 $orderDone = null;
 
 // Cấu hình thanh toán tự động SePay (đọc an toàn từ file .env)
-$sepayConfig = require __DIR__ . '/sepay_config.php';
+$sepayConfig = require dirname(__DIR__) . '/config/sepay_config.php';
 $hasSepayAccount = trim((string)($sepayConfig['account_no'] ?? '')) !== '';
 
 // Dự phòng Ví MoMo (đọc từ .env nếu chưa điền SEPAY_ACCOUNT_NO)
@@ -269,7 +269,7 @@ $shipping   = ($subtotal === 0 || $subtotal <= 2000 || $subtotal >= 2000000) ? 0
 $finalTotal = $subtotal + $shipping;
 
 $pageTitle = 'Giỏ hàng & Thanh toán - Shop Cầu Lông';
-require __DIR__ . '/includes/header.php';
+require BASE_PATH . '/src/Views/partials/header.php';
 ?>
 
 <main class="page-main">
@@ -538,4 +538,4 @@ require __DIR__ . '/includes/header.php';
   </div>
 </main>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
+<?php require BASE_PATH . '/src/Views/partials/footer.php'; ?>

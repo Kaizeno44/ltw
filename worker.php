@@ -12,8 +12,7 @@ if (PHP_SAPI !== 'cli') {
     exit('Worker chi duoc phep chay bang dong lenh CLI.');
 }
 
-require_once __DIR__ . '/connect.php';
-require_once __DIR__ . '/classes/SmtpMailer.php';
+require_once __DIR__ . '/config/connect.php';
 
 $mq      = new RabbitMQClient();
 $mailer  = new SmtpMailer();

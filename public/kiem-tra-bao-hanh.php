@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/connect.php';
+require_once dirname(__DIR__) . '/config/connect.php';
 
 $query   = trim((string)($_GET['q'] ?? ($_GET['serial'] ?? '')));
 $results = [];
@@ -19,7 +19,7 @@ if ($query !== '') {
 }
 
 $pageTitle = 'Kiểm tra bảo hành - Shop Cầu Lông';
-require __DIR__ . '/includes/header.php';
+require BASE_PATH . '/src/Views/partials/header.php';
 ?>
 
 <main class="page-main">
@@ -93,4 +93,4 @@ require __DIR__ . '/includes/header.php';
   </div>
 </main>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
+<?php require BASE_PATH . '/src/Views/partials/footer.php'; ?>

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/connect.php';
+require_once dirname(__DIR__) . '/config/connect.php';
 
 // Đảm bảo có sẵn tài khoản demo cho cả 2 Role: Admin & Khách hàng
 $pdo->prepare('INSERT IGNORE INTO admin (username, password, email, phone) VALUES ("admin", :pw, "admin@shopcaulong.vn", "0925931331")')
@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $pageTitle = 'Đăng nhập - Shop Cầu Lông';
-require __DIR__ . '/includes/header.php';
+require BASE_PATH . '/src/Views/partials/header.php';
 ?>
 
 <main class="page-main">
@@ -112,4 +112,4 @@ require __DIR__ . '/includes/header.php';
   </div>
 </main>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
+<?php require BASE_PATH . '/src/Views/partials/footer.php'; ?>

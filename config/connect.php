@@ -40,15 +40,17 @@ function env(string $key, string $default = ''): string
     return ($val === false || $val === null) ? $default : (string)$val;
 }
 
-load_env(__DIR__ . '/.env');
+if (!defined('BASE_PATH')) {
+    define('BASE_PATH', dirname(__DIR__));
+}
+if (!defined('PUBLIC_PATH')) {
+    define('PUBLIC_PATH', BASE_PATH . '/public');
+}
 
-// Nạp các lớp OOP PHP (Tuần 7 - Chương 4.3 + Kiến trúc mở rộng Redis & RabbitMQ)
-require_once __DIR__ . '/classes/Database.php';
-require_once __DIR__ . '/classes/Cart.php';
-require_once __DIR__ . '/classes/Auth.php';
-require_once __DIR__ . '/classes/ProductRepository.php';
-require_once __DIR__ . '/classes/RedisCache.php';
-require_once __DIR__ . '/classes/RabbitMQClient.php';
+load_env(BASE_PATH . '/.env');
+
+// Nạp Autoloader chuẩn Composer (tự động nạp src/Core, src/Controllers, src/Models, src/Services)
+require_once BASE_PATH . '/vendor/autoload.php';
 
 $pdo = Database::getConnection();
 Cart::guardOwner();

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/connect.php';
+require_once dirname(__DIR__) . '/config/connect.php';
 
 $activePage = 'products';
 $category   = trim((string)($_GET['category'] ?? ''));
@@ -113,7 +113,7 @@ if ($series !== '') $headingParts[] = 'Dòng ' . $series;
 $toolbarTitle = !empty($headingParts) ? implode(' - ', $headingParts) : ($q !== '' ? 'Tìm kiếm: ' . $q : 'Tất cả sản phẩm');
 $pageTitle    = $toolbarTitle . ' - Shop Cầu Lông';
 
-require __DIR__ . '/includes/header.php';
+require BASE_PATH . '/src/Views/partials/header.php';
 ?>
 
 <main class="page-main">
@@ -315,4 +315,4 @@ require __DIR__ . '/includes/header.php';
   </div>
 </main>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
+<?php require BASE_PATH . '/src/Views/partials/footer.php'; ?>

@@ -416,3 +416,30 @@ INSERT IGNORE INTO products (name, image, price, old_price, sku, brand, category
 INSERT IGNORE INTO inventory (product_id, import_price, min_stock)
 SELECT id, ROUND(price * 0.72, -3), 5 FROM products;
 
+
+-- Dữ liệu mẫu bảng news (6 bài viết cầu lông 2026)
+INSERT IGNORE INTO news (id, title, image, category, summary, content, views) VALUES
+(1, 'Đánh giá Li-Ning Axforce 100 Max (Gen 2 - 2026): Siêu phẩm tấn công thế hệ mới', 'assets/images/news/news-1.jpg', 'Đánh giá sản phẩm',
+ 'Phiên bản nâng cấp Axforce 100 Max Gen 2 năm 2026 gây ấn tượng với vùng đánh hiệu quả rộng, cảm giác tiếp xúc cầu rõ nét và độ ổn định vượt trội.',
+ '<h3>1. Nâng cấp khung vợt và cảm giác cầu</h3><p><strong>Li-Ning Axforce 100 Max (Gen 2 - 2026)</strong> tiếp tục khẳng định vị thế trong phân khúc vợt tấn công cao cấp. Khung vợt được tinh chỉnh khí động học giúp giảm lực cản gió nhưng vẫn giữ độ đầm đầu đặc trưng của dòng Axforce.</p><h3>2. Trải nghiệm thực tế trên sân</h3><ul><li><strong>Đập cầu (Smash):</strong> Cầu đi cắm, nặng và giữ quỹ đạo rất ổn định ngay cả khi đánh lệch tâm nhẹ nhờ vùng điểm ngọt mở rộng.</li><li><strong>Phông cầu &amp; điều cầu:</strong> Cảm giác tiếp xúc cầu rõ ràng, trợ lực tốt ở những pha đẩy cầu sâu cuối sân.</li><li><strong>Phản tạt:</strong> Linh hoạt hơn thế hệ đầu, dễ xoay trở trong các tình huống đôi công nhanh.</li></ul><p><em>Nguồn tham khảo: Tổng hợp tin tức cầu lông 2026 (FBShop).</em></p>',
+ 542),
+(2, 'Nên chọn Yonex Astrox 99 Tour hay Astrox 100 Tour VA 2026?', 'assets/images/news/news-2.png', 'Đánh giá sản phẩm',
+ 'So sánh chi tiết 2 siêu phẩm tầm trung - cao cấp hot nhất của Yonex: cây nào dễ thuần hơn, cây nào đập cầu uy lực hơn cho lông thủ phong trào?',
+ '<h3>1. Điểm giống nhau giữa hai phiên bản Tour</h3><p>Cả <strong>Yonex Astrox 99 Tour</strong> và <strong>Yonex Astrox 100 Tour VA</strong> đều thừa hưởng công nghệ cốt lõi Rotational Generator System cùng vật liệu Namd từ dòng Pro.</p><h3>2. Khác biệt khi ra sân</h3><ul><li><strong>Yonex Astrox 99 Tour:</strong> Đầu vợt nặng hơn, thân cứng trung bình, nổi bật ở những cú đập đơn uy lực.</li><li><strong>Yonex Astrox 100 Tour VA:</strong> Đũa vợt thanh mảnh hơn, tốc độ vung nhanh và thoát cầu gọn, cực kỳ lợi hại trong đánh đôi.</li></ul><p><em>Nguồn tham khảo: Tổng hợp tin tức cầu lông 2026 (FBShop).</em></p>',
+ 618),
+(3, 'Review Li-Ning Bladex 900 Pink (Gen 2): Vợt tốc độ phản tạt đẹp mê mẩn', 'assets/images/news/news-3.jpg', 'Đánh giá sản phẩm',
+ 'Sở hữu phối màu hồng nổi bật cùng thiết kế khung vát khí động học, Bladex 900 Pink Gen 2 là vũ khí hoàn hảo cho lối đánh tốc độ và tì đè trên lưới.',
+ '<h3>1. Ngoại hình nổi bật trên sân đấu</h3><p><strong>Li-Ning Bladex 900 Pink (Gen 2)</strong> thu hút mọi ánh nhìn nhờ phối màu hồng - trắng tinh tế, lớp sơn lì sắc nét.</p><h3>2. Hiệu năng thi đấu thực tế</h3><ul><li><strong>Tốc độ vung vợt:</strong> Khung vợt dạng lưỡi kiếm (Sharp Wind Frame) xé gió cực nhanh.</li><li><strong>Phòng thủ &amp; phản tạt:</strong> Đầu vợt cân bằng nhẹ, xoay chuyển giữa thuận tay và trái tay rất mượt mà.</li></ul><p><em>Nguồn tham khảo: Tổng hợp tin tức cầu lông 2026 (FBShop).</em></p>',
+ 429),
+(4, 'Sân cầu lông Mỹ Đình Hà Nội: Review chi tiết chất lượng thảm sân và giá thuê', 'assets/images/news/news-4.webp', 'Sân cầu lông',
+ 'Cập nhật đánh giá thực tế về mặt thảm PVC, hệ thống đèn LED chống chói, bãi gửi xe và bảng giá thuê theo giờ tại cụm sân cầu lông Mỹ Đình.',
+ '<h3>1. Cơ sở vật chất &amp; mặt sân thi đấu</h3><p>Cụm <strong>sân cầu lông Mỹ Đình (Hà Nội)</strong> được đầu tư bài bản với thảm PVC chuyên dụng độ bám tốt, khoảng cách giữa các sân rộng rãi.</p><h3>2. Hệ thống ánh sáng &amp; tiện ích</h3><ul><li><strong>Đèn chiếu sáng:</strong> Bố trí dọc hai bên sân, hạn chế tối đa tình trạng chói mắt.</li><li><strong>Tiện ích đi kèm:</strong> Quầy nước giải khát, dịch vụ căng vợt lấy liền và bãi đỗ xe rộng rãi.</li></ul><p><em>Nguồn tham khảo: Hệ thống tin tức sân cầu lông (ShopVNB).</em></p>',
+ 315),
+(5, 'Khám phá Nice Badminton TP.HCM: Cụm sân cầu lông chất lượng cao cho lông thủ', 'assets/images/news/news-5.webp', 'Sân cầu lông',
+ 'Không gian trần cao thoáng mát, thảm đạt chuẩn thi đấu cùng nhiều tiện ích hiện đại giúp Nice Badminton trở thành điểm hẹn quen thuộc tại TP.HCM.',
+ '<h3>1. Không gian rộng thoáng, trần cao đạt chuẩn</h3><p><strong>Nice Badminton TP.HCM</strong> nổi bật nhờ thiết kế nhà thi đấu trần cao, thông gió tốt.</p><h3>2. Điểm cộng được người chơi đánh giá cao</h3><ul><li><strong>Thảm sân mới, êm chân:</strong> Giảm áp lực lên khớp gối và cổ chân khi bật nhảy liên tục.</li><li><strong>Khu vực nghỉ ngơi tiện nghi:</strong> Ghế chờ rộng rãi, wifi miễn phí và quầy phụ kiện cầu lông.</li></ul><p><em>Nguồn tham khảo: Hệ thống tin tức sân cầu lông (ShopVNB).</em></p>',
+ 287),
+(6, 'Sôi nổi Giải Cầu Lông Phong Trào Mở Rộng 2026: Quy tụ hàng trăm lông thủ tranh tài', 'assets/images/news/news-6.jpg', 'Tin tức & Giải đấu',
+ 'Không khí thi đấu cuồng nhiệt với nhiều nội dung đôi nam, đôi nữ, đôi nam nữ và những pha cầu mãn nhãn góp phần thúc đẩy phong trào cầu lông toàn quốc.',
+ '<h3>1. Sân chơi giao lưu đẳng cấp cho cộng đồng lông thủ</h3><p><strong>Giải Cầu Lông Phong Trào Mở Rộng</strong> mùa giải mới đã chính thức khởi tranh với sự góp mặt của đông đảo VĐV phong trào từ nhiều tỉnh thành.</p><h3>2. Các nội dung thi đấu hấp dẫn</h3><ul><li><strong>Đôi Nam &amp; Đôi Nam Nữ:</strong> Chia bảng theo trình độ cân tài cân sức.</li><li><strong>Cơ cấu giải thưởng giá trị:</strong> Cúp lưu niệm, huy chương và nhiều phần quà vợt, giày cầu lông chính hãng.</li></ul><p><em>Nguồn tham khảo: Tổng hợp sự kiện cầu lông 2026 (FBShop).</em></p>',
+ 396);

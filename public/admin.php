@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/connect.php';
+require_once dirname(__DIR__) . '/config/connect.php';
 
 if (isset($_GET['logout'])) {
     unset($_SESSION['admin'], $_SESSION['user'], $_SESSION['role'], $_SESSION['cart'], $_SESSION['cart_owner']);
@@ -17,14 +17,14 @@ $isAdmin = ($_SESSION['role'] === 'admin' && !empty($_SESSION['admin']));
 if (!$isAdmin) {
     http_response_code(403);
     $pageTitle = '403 - Không có quyền truy cập';
-    require __DIR__ . '/includes/header.php';
+    require BASE_PATH . '/src/Views/partials/header.php';
     echo '<main class="page-main"><div class="container"><div class="card-box" style="max-width:540px;margin:28px auto;text-align:center;">';
     echo '<h1 style="color:var(--accent-red);margin-bottom:10px;">403 — Không có quyền truy cập</h1>';
     echo '<p style="color:var(--text-muted);margin-bottom:20px;">Tài khoản hiện tại của bạn đang có vai trò <strong>Khách hàng</strong>, không được phép truy cập trang Quản trị (Admin).</p>';
     echo '<a href="index.php" class="btn btn-navy">Quay về trang chủ</a> ';
     echo '<a href="tai-khoan.php?logout=1" class="btn btn-outline">Đăng xuất</a>';
     echo '</div></div></main>';
-    require __DIR__ . '/includes/footer.php';
+    require BASE_PATH . '/src/Views/partials/footer.php';
     exit;
 }
 
@@ -333,7 +333,7 @@ if ($isAdmin && isset($_GET['edit_news']) && (int)$_GET['edit_news'] > 0) {
 }
 
 $pageTitle = 'Quản trị - Shop Cầu Lông';
-require __DIR__ . '/includes/header.php';
+require BASE_PATH . '/src/Views/partials/header.php';
 ?>
 
 <!-- Quill Rich Text Editor (miễn phí, không cần API key) -->
@@ -919,4 +919,4 @@ require __DIR__ . '/includes/header.php';
   </div>
 </main>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
+<?php require BASE_PATH . '/src/Views/partials/footer.php'; ?>
