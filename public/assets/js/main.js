@@ -446,4 +446,186 @@ document.addEventListener('DOMContentLoaded', () => {
 
     startAuto();
   }
+
+  // =========================================================================
+  // 8. CHATBOT AI TƯ VẤN CẦU LÔNG (RAG MINI: MYSQL + GEMINI API)
+  // =========================================================================
+  const aiToggle = document.getElementById('ai-chat-toggle');
+  const aiPanel = document.getElementById('ai-chat-panel');
+  const aiClose = document.getElementById('ai-chat-close');
+  const aiClear = document.getElementById('ai-chat-clear');
+  const aiMessages = document.getElementById('ai-chat-messages');
+  const aiForm = document.getElementById('ai-chat-form');
+  const aiInput = document.getElementById('ai-chat-input');
+  const aiSend = document.getElementById('ai-chat-send');
+  const aiBadge = document.getElementById('ai-chat-model-badge');
+  const aiPrompts = document.getElementById('ai-chat-prompts');
+
+  if (aiToggle && aiPanel && aiMessages && aiForm && aiInput) {
+    const STORAGE_KEY = 'scl_ai_chat_state_v1';
+    const welcomeHtml = aiMessages.innerHTML;
+    const chatHistory = [];
+    let savedMessages = [];
+    let lastModelUsed = '';
+
+    const formatAiText = (raw) => {
+      return escapeHtml(raw)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+    };
+
+    const saveChatState = () => {
+      try {
+        sessionStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            messages: savedMessages.slice(-30),
+            model_used: lastModelUsed,
+            open: aiPanel.classList.contains('open'),
+          })
+        );
+      } catch (e) {}
+    };
+
+    const appendMessage = (role, htmlContent, products = [], persist = true, rawText = '') => {
+      const wrap = document.createElement('div');
+      wrap.className = `ai-msg ${role === 'user' ? 'ai-msg-user' : 'ai-msg-bot'}`;
+      wrap.innerHTML = htmlContent;
+
+      if (role === 'bot' && Array.isArray(products) && products.length > 0) {
+        const list = document.createElement('div');
+        list.className = 'ai-product-list';
+        list.innerHTML = products
+          .map(
+            (p) => `
+              <a class="ai-product-card" href="${escapeHtml(p.url)}">
+                <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy">
+                <div class="ai-product-meta">
+                  <div class="ai-product-title">${escapeHtml(p.name)}</div>
+                  <div class="ai-product-price">${escapeHtml(p.price_text)}</div>
+                </div>
+                <i class="ri-arrow-right-s-line"></i>
+              </a>
+            `
+          )
+          .join('');
+        wrap.appendChild(list);
+      }
+
+      aiMessages.appendChild(wrap);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+
+      if (persist) {
+        savedMessages.push({ role, text: rawText, products });
+        saveChatState();
+      }
+      return wrap;
+    };
+
+    const setPanelOpen = (open) => {
+      aiPanel.classList.toggle('open', open);
+      aiPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
+      saveChatState();
+      if (open) {
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+        setTimeout(() => aiInput.focus(), 120);
+      }
+    };
+
+    // Khôi phục lịch sử chat khi chuyển trang
+    try {
+      const rawState = sessionStorage.getItem(STORAGE_KEY);
+      if (rawState) {
+        const parsed = JSON.parse(rawState);
+        if (Array.isArray(parsed.messages)) {
+          savedMessages = parsed.messages;
+          savedMessages.forEach((m) => {
+            const html = m.role === 'user' ? escapeHtml(m.text || '') : formatAiText(m.text || '');
+            appendMessage(m.role, html, m.products || [], false);
+            chatHistory.push({ role: m.role === 'user' ? 'user' : 'model', text: m.text || '' });
+          });
+        }
+        if (parsed.model_used && aiBadge) {
+          lastModelUsed = parsed.model_used;
+          aiBadge.textContent = `RAG MySQL · ${lastModelUsed}`;
+        }
+        if (parsed.open) {
+          aiPanel.classList.add('open');
+          aiPanel.setAttribute('aria-hidden', 'false');
+          aiMessages.scrollTop = aiMessages.scrollHeight;
+        }
+      }
+    } catch (e) {}
+
+    aiToggle.addEventListener('click', () => setPanelOpen(!aiPanel.classList.contains('open')));
+    if (aiClose) aiClose.addEventListener('click', () => setPanelOpen(false));
+    if (aiClear) {
+      aiClear.addEventListener('click', () => {
+        savedMessages = [];
+        chatHistory.length = 0;
+        lastModelUsed = '';
+        aiMessages.innerHTML = welcomeHtml;
+        if (aiBadge) aiBadge.textContent = 'RAG MySQL · Gemini Pro';
+        try {
+          sessionStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+      });
+    }
+
+    const sendQuestion = async (text) => {
+      const question = text.trim();
+      if (!question) return;
+
+      appendMessage('user', escapeHtml(question), [], true, question);
+      aiInput.value = '';
+      aiInput.disabled = true;
+      if (aiSend) aiSend.disabled = true;
+
+      const typingEl = appendMessage('bot', '<span class="ai-typing">Đang tra cứu kho hàng &amp; phân tích tư vấn...</span>', [], false);
+
+      try {
+        const res = await fetch('api.php?action=ai_chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: question, history: chatHistory }),
+        });
+        const data = await res.json();
+        typingEl.remove();
+
+        if (data.ok) {
+          const replyText = data.reply || '';
+          chatHistory.push({ role: 'user', text: question });
+          chatHistory.push({ role: 'model', text: replyText });
+          if (aiBadge && data.model_used) {
+            lastModelUsed = data.model_used;
+            aiBadge.textContent = `RAG MySQL · ${lastModelUsed}`;
+          }
+          appendMessage('bot', formatAiText(replyText), data.products || [], true, replyText);
+        } else {
+          appendMessage('bot', escapeHtml(data.reply || 'Không thể xử lý câu hỏi lúc này.'), [], false);
+        }
+      } catch (err) {
+        typingEl.remove();
+        appendMessage('bot', 'Lỗi kết nối máy chủ. Bạn vui lòng thử lại sau giây lát!', [], false);
+      } finally {
+        aiInput.disabled = false;
+        if (aiSend) aiSend.disabled = false;
+        aiInput.focus();
+      }
+    };
+
+    aiForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendQuestion(aiInput.value);
+    });
+
+    if (aiPrompts) {
+      aiPrompts.addEventListener('click', (e) => {
+        const chip = e.target.closest('.ai-prompt-chip');
+        if (!chip) return;
+        sendQuestion(chip.dataset.prompt || chip.textContent || '');
+      });
+    }
+  }
 });

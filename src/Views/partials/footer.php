@@ -63,6 +63,48 @@
     </span>
   </div>
 </footer>
+<!-- Chatbot AI Tư vấn cầu lông (RAG Mini: MySQL + Gemini API) -->
+<button type="button" id="ai-chat-toggle" class="ai-chat-toggle" aria-label="Mở trợ lý AI tư vấn cầu lông" title="Tư vấn chọn vợt & giày AI">
+  <i class="ri-sparkling-2-fill"></i>
+  <span>Tư vấn AI</span>
+</button>
+
+<aside id="ai-chat-panel" class="ai-chat-panel" aria-hidden="true">
+  <div class="ai-chat-header">
+    <div>
+      <strong>Trợ lý AI Shop Cầu Lông</strong>
+      <small id="ai-chat-model-badge">RAG MySQL · Gemini Pro</small>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px;">
+      <button type="button" id="ai-chat-clear" class="ai-chat-close" aria-label="Xóa lịch sử chat" title="Xóa lịch sử trò chuyện">
+        <i class="ri-delete-bin-line" style="font-size: 15px;"></i>
+      </button>
+      <button type="button" id="ai-chat-close" class="ai-chat-close" aria-label="Đóng khung chat">
+        <i class="ri-close-line"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="ai-chat-messages" class="ai-chat-messages">
+    <div class="ai-msg ai-msg-bot">
+      Xin chào! Mình là chuyên gia tư vấn của <strong>Shop Cầu Lông</strong>. Bạn cần tìm vợt (3U/4U/5U), giày cầu lông hay mức căng cước theo ngân sách nào?
+    </div>
+  </div>
+
+  <div class="ai-chat-prompts" id="ai-chat-prompts">
+    <button type="button" class="ai-prompt-chip" data-prompt="Mình mới chơi, tay hơi yếu, ngân sách dưới 1.5 triệu nên mua vợt nào?">Vợt người mới &lt; 1.5tr</button>
+    <button type="button" class="ai-prompt-chip" data-prompt="Chân bè nên chọn giày cầu lông Mizuno nào dưới 3 triệu?">Giày Mizuno chân bè</button>
+    <button type="button" class="ai-prompt-chip" data-prompt="Tư vấn vợt Yonex thiên công đánh đôi tầm 3 đến 5 triệu">Vợt Yonex thiên công</button>
+  </div>
+
+  <form id="ai-chat-form" class="ai-chat-form" autocomplete="off">
+    <input type="text" id="ai-chat-input" class="ai-chat-input" placeholder="Hỏi về vợt, giày, size, ngân sách..." required>
+    <button type="submit" id="ai-chat-send" class="ai-chat-send" aria-label="Gửi câu hỏi">
+      <i class="ri-send-plane-2-fill"></i>
+    </button>
+  </form>
+</aside>
+
 <button type="button" id="back-to-top" class="back-to-top" aria-label="Lên đầu trang" title="Lên đầu trang">
   <i class="ri-arrow-up-line"></i>
 </button>

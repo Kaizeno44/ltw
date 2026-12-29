@@ -336,5 +336,35 @@ if ($action === 'admin_stats') {
     exit;
 }
 
+// 8. Chatbot AI Tư vấn chọn vợt & giày cầu lông (RAG Mini: MySQL + Gemini API + Redis Rate Limit)
+if ($action === 'ai_chat' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $redis   = RedisCache::instance();
+    $ip      = (string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+    $rateKey = 'scl:rate:ai:' . md5($ip);
+
+    if ($redis->isConnected()) {
+        $count = $redis->incrementRateLimit($rateKey, 60);
+        if ($count > 15) {
+            http_response_code(429);
+            echo json_encode([
+                'ok'    => false,
+                'reply' => 'Bạn đang hỏi khá nhanh. Vui lòng đợi vài giây rồi thử lại nhé!',
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
+
+    $rawJson = file_get_contents('php://input');
+    $body    = json_decode((string)$rawJson, true);
+    $message = is_array($body) ? trim((string)($body['message'] ?? '')) : trim((string)($_POST['message'] ?? ''));
+    $history = (is_array($body) && is_array($body['history'] ?? null)) ? $body['history'] : [];
+
+    $advisor = new AiAdvisor($pdo);
+    $result  = $advisor->ask($message, $history);
+
+    echo json_encode($result, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 http_response_code(400);
 echo json_encode(['ok' => false, 'message' => 'Action không hợp lệ.'], JSON_UNESCAPED_UNICODE);
